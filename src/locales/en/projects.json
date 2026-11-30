@@ -388,7 +388,8 @@
       "fromUat": "This task was created from a UAT finding/note. Its title and description follow UAT; its status is only To Do or Done (Done = revised).",
       "openInUat": "Open in the UAT tab",
       "onlyTodoDone": "UAT tasks can only move to To Do or Done.",
-      "deleteInUat": "Delete the finding/note in the UAT tab."
+      "deleteInUat": "Delete the finding/note in the UAT tab.",
+      "cancelledLocked": "This finding/note was cancelled. Restore it in the UAT tab first."
     }
   },
   "comments": {
@@ -610,7 +611,21 @@
       "showing": "Showing {shown} of {total} · scroll inside the box for more",
       "loadMoreFailed": "The next findings & notes could not be loaded",
       "showMore": "Show more ({n} left)",
-      "showingAll": "All {n} findings & notes shown"
+      "showingAll": "All {n} findings & notes shown",
+      "cancel": {
+        "action": "Cancel finding/note",
+        "badge": "Cancelled",
+        "title": "Cancel this finding/note?",
+        "description": "It stays on record, flagged as cancelled, and is left out of the revision progress. You can restore it anytime.",
+        "noteLabel": "Cancellation note",
+        "noteHint": "Optional — e.g. why it was cancelled. Printed in the PDF reports.",
+        "notePlaceholder": "E.g. agreed to be out of scope",
+        "confirm": "Yes, cancel it",
+        "restore": "Restore",
+        "done": "Finding/note cancelled",
+        "restored": "Finding/note restored",
+        "count": "{n} cancelled"
+      }
     },
     "locations": {
       "title": "Sessions",

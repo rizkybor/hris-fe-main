@@ -30,7 +30,8 @@ const taskStatusLabel = (status) =>
 const UAT_STATUSES = ["todo", "done"];
 const STATUS_OPTIONS = computed(() =>
   Object.keys(TASK_STATUS_KEYS)
-    .filter((value) => !fromUat.value || UAT_STATUSES.includes(value))
+    // A cancelled UAT task shows its status but is restored from the UAT tab.
+    .filter((value) => !fromUat.value || (uatCancelled.value ? value === "cancelled" : UAT_STATUSES.includes(value)))
     .map((value) => ({ value, label: taskStatusLabel(value), tone: STATUS_TONES[value] }))
 );
 const priorityLabel = (priority) => (PRIORITY_TONES[priority] ? t(`projects.priority.${priority}`) : priority);
@@ -53,6 +54,7 @@ const editable = can("task-edit");
 // Mirrors a UAT finding/note: title, type and description follow UAT.
 const fromUat = computed(() => !!props.task?.uat_item_id);
 const textEditable = computed(() => editable && !fromUat.value);
+const uatCancelled = computed(() => fromUat.value && props.task?.status === "cancelled");
 
 // Drafts for the typed fields, refreshed from the task unless being edited.
 const name = ref("");
@@ -298,7 +300,7 @@ const closePanel = () => emit("close");
         <div class="grid grid-cols-2 gap-3">
           <div class="min-w-0">
             <h3 class="text-ui-over uppercase text-ui-muted mb-2">{{ $t("common.labels.status") }}</h3>
-            <UiStatusSelect :model-value="task.status" :options="STATUS_OPTIONS" :label="$t('common.labels.status')" :disabled="!editable" @change="changeStatus" />
+            <UiStatusSelect :model-value="task.status" :options="STATUS_OPTIONS" :label="$t('common.labels.status')" :disabled="!editable || uatCancelled" @change="changeStatus" />
           </div>
           <div class="min-w-0">
             <h3 class="text-ui-over uppercase text-ui-muted mb-2">{{ $t("projects.fields.priority") }}</h3>

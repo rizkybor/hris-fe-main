@@ -5129,6 +5129,10 @@ button:disabled,
   text-decoration-line: line-through;
 }
 
+.decoration-ui-line-strong {
+  text-decoration-color: rgb(var(--ui-line-strong) / 1);
+}
+
 .decoration-dotted {
   text-decoration-style: dotted;
 }

@@ -41,7 +41,9 @@ const emit = defineEmits(["open-uat"]);
 const canDrop = (evt) => {
   const task = evt.draggedContext?.element;
   const to = evt.to?.dataset?.status;
-  return !task?.uat_item_id || !to || UAT_STATUSES.includes(to);
+  if (!task?.uat_item_id || !to) return true;
+  // A cancelled UAT task stays in Cancelled (restored from the UAT tab).
+  return task.status === "cancelled" ? to === "cancelled" : UAT_STATUSES.includes(to);
 };
 
 // Presentation only: column status dot (the label always sits next to it).
@@ -231,8 +233,8 @@ const openCreateModal = (status = "todo") => {
 // into another column (placed by the server, put back if it fails).
 const changeStatusFromList = async (task, status) => {
   if (task.status === status) return;
-  if (task.uat_item_id && !UAT_STATUSES.includes(status)) {
-    actionError.value = t("projects.tasks.uat.onlyTodoDone");
+  if (task.uat_item_id && (task.status === "cancelled" || !UAT_STATUSES.includes(status))) {
+    actionError.value = t(task.status === "cancelled" ? "projects.tasks.uat.cancelledLocked" : "projects.tasks.uat.onlyTodoDone");
     return;
   }
   const before = { status: task.status, position: task.position };
