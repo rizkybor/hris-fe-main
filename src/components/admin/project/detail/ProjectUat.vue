@@ -23,6 +23,8 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronsUpDown,
+  Ban,
+  Undo2,
 } from "lucide-vue-next";
 import { axiosInstance } from "@/plugins/axios";
 import ProjectExportModal from "@/components/admin/project/detail/ProjectExportModal.vue";
@@ -388,6 +390,37 @@ const removePhoto = async (item) => {
 };
 const resolvedLabel = (item) => t(`projects.uat.items.resolved.${item.type}`);
 
+// ---- Cancel a finding/note (kept on record, flagged, optional reason) ----
+// Counts: cancelled ones are listed but not part of "x/y done".
+const activeTotal = (count, cancelled) => Math.max(0, (count ?? 0) - (cancelled ?? 0));
+const cancelDialog = ref({ open: false, item: null, note: "" });
+const askCancel = (item) => (cancelDialog.value = { open: true, item, note: "" });
+const confirmCancel = async () => {
+  const { item, note } = cancelDialog.value;
+  if (!item) return;
+  busyItem.value = item.id;
+  try {
+    await store.cancelItem(props.projectId, item.id, true, note.trim() || null);
+    cancelDialog.value.open = false;
+    notify(t("projects.uat.items.cancel.done"));
+  } catch (error) {
+    toast.error(t("projects.uat.items.saveFailed"), error.message);
+  } finally {
+    busyItem.value = null;
+  }
+};
+const restoreItem = async (item) => {
+  busyItem.value = item.id;
+  try {
+    await store.cancelItem(props.projectId, item.id, false);
+    notify(t("projects.uat.items.cancel.restored"));
+  } catch (error) {
+    toast.error(t("projects.uat.items.saveFailed"), error.message);
+  } finally {
+    busyItem.value = null;
+  }
+};
+
 // One slot per agreed round (plus any extra rounds), for the progress strip.
 const slots = computed(() => {
   const count = Math.max(uat.value.planned || 0, uat.value.sessions.length);
@@ -639,8 +672,11 @@ onMounted(async () => {
               <span class="inline-flex items-center gap-1 tabular-nums"><CalendarDays class="w-3.5 h-3.5" />{{ session.date ? formatDate(session.date) : $t("projects.uat.noDate") }}</span>
               <span v-if="session.findings_count" class="inline-flex items-center gap-1"><ListChecks class="w-3.5 h-3.5" />{{ $t("projects.uat.findingsCount", { n: session.findings_count }, session.findings_count) }}</span>
               <span v-if="session.notes_count" class="inline-flex items-center gap-1"><StickyNote class="w-3.5 h-3.5" />{{ $t("projects.uat.notesCount", { n: session.notes_count }, session.notes_count) }}</span>
-              <span v-if="session.items_count" class="inline-flex items-center gap-1" :class="session.resolved_count === session.items_count ? 'text-ui-ok' : ''">
-                <CheckCircle2 class="w-3.5 h-3.5" />{{ $t("projects.uat.items.resolvedCount", { done: session.resolved_count, total: session.items_count }) }}
+              <span v-if="activeTotal(session.items_count, session.cancelled_count)" class="inline-flex items-center gap-1" :class="session.resolved_count === activeTotal(session.items_count, session.cancelled_count) ? 'text-ui-ok' : ''">
+                <CheckCircle2 class="w-3.5 h-3.5" />{{ $t("projects.uat.items.resolvedCount", { done: session.resolved_count, total: activeTotal(session.items_count, session.cancelled_count) }) }}
+              </span>
+              <span v-if="session.cancelled_count" class="inline-flex items-center gap-1">
+                <Ban class="w-3.5 h-3.5" />{{ $t("projects.uat.items.cancel.count", { n: session.cancelled_count }) }}
               </span>
             </div>
           </div>
@@ -705,7 +741,7 @@ onMounted(async () => {
               <span v-if="placeLine(place)" class="text-ui-cap text-ui-muted tabular-nums">{{ placeLine(place) }}</span>
               <span v-if="place.participants" class="inline-flex items-center gap-1 text-ui-cap text-ui-muted min-w-0" :title="place.participants"><Users class="w-3 h-3 shrink-0" /><span class="truncate">{{ place.participants }}</span></span>
               <span class="sm:ml-auto text-ui-cap text-ui-muted tabular-nums">
-                {{ $t("projects.uat.findingsCount", { n: place.findings_count }, place.findings_count) }} · {{ $t("projects.uat.notesCount", { n: place.notes_count }, place.notes_count) }}<template v-if="place.items.length"> · <span :class="place.resolved_count === (place.items_total ?? place.items.length) ? 'text-ui-ok' : ''">{{ $t("projects.uat.items.resolvedCount", { done: place.resolved_count, total: place.items_total ?? place.items.length }) }}</span></template>
+                {{ $t("projects.uat.findingsCount", { n: place.findings_count }, place.findings_count) }} · {{ $t("projects.uat.notesCount", { n: place.notes_count }, place.notes_count) }}<template v-if="activeTotal(place.items_total ?? place.items.length, place.cancelled_count)"> · <span :class="place.resolved_count === activeTotal(place.items_total ?? place.items.length, place.cancelled_count) ? 'text-ui-ok' : ''">{{ $t("projects.uat.items.resolvedCount", { done: place.resolved_count, total: activeTotal(place.items_total ?? place.items.length, place.cancelled_count) }) }}</span></template><template v-if="place.cancelled_count"> · {{ $t("projects.uat.items.cancel.count", { n: place.cancelled_count }) }}</template>
               </span>
               </button>
             </header>
@@ -718,14 +754,19 @@ onMounted(async () => {
               :aria-label="$t('projects.uat.items.listLabel', { n: place.items_total ?? place.items.length })"
             >
             <ol class="divide-y divide-ui-line">
-            <li v-for="(item, index) in itemsOf(place)" :key="item.id" class="flex items-start gap-3 px-3 py-2.5" :class="item.is_resolved ? 'bg-ui-ok-soft/40' : ''">
+            <li v-for="(item, index) in itemsOf(place)" :key="item.id" class="flex items-start gap-3 px-3 py-2.5" :class="item.is_cancelled ? 'bg-ui-subtle/70' : item.is_resolved ? 'bg-ui-ok-soft/40' : ''">
               <span class="text-ui-cap text-ui-faint tabular-nums w-4 shrink-0 pt-0.5">{{ index + 1 }}</span>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <UiBadge :tone="ITEM_TONES[item.type]">{{ $t(`projects.uat.items.type.${item.type}`) }}</UiBadge>
+                  <UiBadge :tone="item.is_cancelled ? 'neutral' : ITEM_TONES[item.type]">{{ $t(`projects.uat.items.type.${item.type}`) }}</UiBadge>
+                  <UiBadge v-if="item.is_cancelled" tone="outline">{{ $t("projects.uat.items.cancel.badge") }}</UiBadge>
                   <span v-if="where(item)" class="text-ui-cap font-medium text-ui-muted break-words">{{ where(item) }}</span>
                 </div>
-                <p class="text-ui-small mt-1 whitespace-pre-line break-words" :class="item.is_resolved ? 'text-ui-muted' : 'text-ui-text'">{{ item.description }}</p>
+                <p class="text-ui-small mt-1 whitespace-pre-line break-words" :class="item.is_cancelled ? 'text-ui-muted line-through decoration-ui-line-strong' : item.is_resolved ? 'text-ui-muted' : 'text-ui-text'">{{ item.description }}</p>
+                <div v-if="item.is_cancelled" class="mt-1 text-ui-cap text-ui-muted">
+                  <p>{{ $t("projects.uat.items.cancel.badge") }}<template v-if="item.cancelled_by"> · {{ item.cancelled_by }}</template><template v-if="item.cancelled_at"> · {{ formatDate(item.cancelled_at) }}</template></p>
+                  <p v-if="item.cancel_note" class="mt-0.5 text-ui-text whitespace-pre-line break-words"><span class="text-ui-muted">{{ $t("projects.uat.items.cancel.noteLabel") }}:</span> {{ item.cancel_note }}</p>
+                </div>
                 <p v-if="item.is_resolved" class="text-ui-cap text-ui-ok mt-1">
                   {{ resolvedLabel(item) }}<template v-if="item.resolved_by"> · {{ item.resolved_by }}</template><template v-if="item.resolved_at"> · {{ formatDate(item.resolved_at) }}</template>
                 </p>
@@ -767,6 +808,27 @@ onMounted(async () => {
                   <Trash2 class="w-4 h-4" />
                 </button>
                 <button
+                  v-if="!item.is_cancelled"
+                  type="button"
+                  class="w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink disabled:opacity-50"
+                  :title="$t('projects.uat.items.cancel.action')"
+                  :aria-label="$t('projects.uat.items.cancel.action')"
+                  :disabled="busyItem === item.id"
+                  @click="askCancel(item)"
+                >
+                  <Ban class="w-4 h-4" />
+                </button>
+                <button
+                  v-if="item.is_cancelled"
+                  type="button"
+                  class="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-ui-control border border-ui-line text-ui-cap font-medium text-ui-muted hover:text-ui-ink hover:bg-ui-subtle whitespace-nowrap disabled:opacity-50"
+                  :disabled="busyItem === item.id"
+                  @click="restoreItem(item)"
+                >
+                  <Undo2 class="w-3.5 h-3.5" />{{ $t("projects.uat.items.cancel.restore") }}
+                </button>
+                <button
+                  v-if="!item.is_cancelled"
                   type="button"
                   role="checkbox"
                   :aria-checked="item.is_resolved"
@@ -779,6 +841,7 @@ onMounted(async () => {
                 </button>
                 <!-- Revision result, next to the check-off (optional) -->
                 <label
+                  v-if="!item.is_cancelled"
                   class="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-ui-control border border-ui-line text-ui-cap font-medium text-ui-muted hover:text-ui-ink hover:bg-ui-subtle cursor-pointer whitespace-nowrap"
                   :class="busyItem === item.id ? 'opacity-50 pointer-events-none' : ''"
                   :title="$t('projects.uat.items.uploadRevisionHint')"
@@ -787,6 +850,7 @@ onMounted(async () => {
                   <input type="file" :accept="FILE_TYPES" class="sr-only" @change="onPhoto(item, $event)" />
                 </label>
               </div>
+              <span v-else-if="item.is_cancelled" class="shrink-0 text-ui-muted" :title="$t('projects.uat.items.cancel.badge')"><Ban class="w-4 h-4" /></span>
               <span v-else-if="item.is_resolved" class="shrink-0 text-ui-ok" :title="resolvedLabel(item)"><CheckCircle2 class="w-4 h-4" /></span>
             </li>
             </ol>
@@ -1024,6 +1088,24 @@ onMounted(async () => {
       :loading="saving"
       @confirm="confirmDelete"
     />
+
+    <!-- Cancel a finding/note: kept on record, with an optional reason -->
+    <UiModal
+      :open="cancelDialog.open"
+      :title="$t('projects.uat.items.cancel.title')"
+      :description="$t('projects.uat.items.cancel.description')"
+      size="sm"
+      @update:open="(value) => !value && (cancelDialog.open = false)"
+    >
+      <form id="project-uat-cancel-form" class="space-y-3" @submit.prevent="confirmCancel">
+        <p v-if="cancelDialog.item" class="text-ui-small text-ui-text rounded-ui-control bg-ui-subtle px-3 py-2 line-clamp-3 break-words">{{ cancelDialog.item.description }}</p>
+        <UiInput v-model="cancelDialog.note" :rows="3" :label="$t('projects.uat.items.cancel.noteLabel')" :hint="$t('projects.uat.items.cancel.noteHint')" :placeholder="$t('projects.uat.items.cancel.notePlaceholder')" />
+      </form>
+      <template #footer>
+        <UiButton variant="secondary" class="flex-1 sm:flex-none" @click="cancelDialog.open = false">{{ $t("common.actions.close") }}</UiButton>
+        <UiButton type="submit" form="project-uat-cancel-form" :icon="Ban" :loading="busyItem === cancelDialog.item?.id" class="flex-1 sm:flex-none">{{ $t("projects.uat.items.cancel.confirm") }}</UiButton>
+      </template>
+    </UiModal>
 
     <UiImageViewer v-model:open="viewer.open" v-model:index="viewer.index" :images="viewer.images" />
   </section>

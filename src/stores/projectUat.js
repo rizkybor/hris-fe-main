@@ -100,6 +100,11 @@ export const useProjectUatStore = defineStore("projectUat", {
       return this.write(() => axiosInstance.patch(`/projects/${projectId}/uat/items/${itemId}/resolve`, { resolved }));
     },
 
+    // Call a finding/note off (kept, flagged, optional reason) or restore it.
+    cancelItem(projectId, itemId, cancelled, note = null) {
+      return this.write(() => axiosInstance.patch(`/projects/${projectId}/uat/items/${itemId}/cancel`, { cancelled, note }));
+    },
+
     uploadItemPhoto(projectId, itemId, file) {
       const payload = new FormData();
       payload.append("photo", file);

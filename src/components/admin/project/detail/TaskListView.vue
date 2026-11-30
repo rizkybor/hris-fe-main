@@ -140,7 +140,7 @@ const canEditStatus = can("task-edit");
                 <UiStatusSelect
                   v-if="canEditStatus"
                   :model-value="task.status"
-                  :options="task.uat_item_id ? uatStatusOptions : statusOptions"
+                  :options="task.uat_item_id ? (task.status === 'cancelled' ? statusOptions.filter((o) => o.value === 'cancelled') : uatStatusOptions) : statusOptions"
                   :label="$t('common.labels.status')"
                   @change="(v) => emit('status', task, v)"
                 />
