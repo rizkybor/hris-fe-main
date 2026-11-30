@@ -136,7 +136,8 @@ const currentProjectTasks = computed(() =>
 // findings/notes are tracked apart (revised vs. still open).
 const devTasks = computed(() => currentProjectTasks.value.filter((task) => !task.uat_item_id));
 const uatRevision = computed(() => {
-  const tasks = currentProjectTasks.value.filter((task) => task.uat_item_id);
+  // Cancelled findings/notes are out of the count.
+  const tasks = currentProjectTasks.value.filter((task) => task.uat_item_id && task.status !== "cancelled");
   const done = tasks.filter((task) => task.status === "done").length;
   return { total: tasks.length, done, percent: tasks.length ? Math.round((done / tasks.length) * 100) : 0 };
 });

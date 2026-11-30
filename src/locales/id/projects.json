@@ -388,7 +388,8 @@
       "fromUat": "Task ini dibuat otomatis dari temuan/catatan UAT. Judul dan deskripsinya mengikuti UAT; statusnya hanya To Do atau Done (Done = sudah direvisi).",
       "openInUat": "Buka di tab UAT",
       "onlyTodoDone": "Task dari UAT hanya bisa dipindah ke To Do atau Done.",
-      "deleteInUat": "Hapus temuan/catatannya di tab UAT."
+      "deleteInUat": "Hapus temuan/catatannya di tab UAT.",
+      "cancelledLocked": "Temuan/catatan ini dibatalkan. Pulihkan dulu di tab UAT."
     }
   },
   "comments": {
@@ -610,7 +611,21 @@
       "showing": "Menampilkan {shown} dari {total} · gulir di dalam kotak untuk melihat lainnya",
       "loadMoreFailed": "Temuan & catatan berikutnya gagal dimuat",
       "showMore": "Tampilkan lainnya ({n} lagi)",
-      "showingAll": "Semua {n} temuan & catatan ditampilkan"
+      "showingAll": "Semua {n} temuan & catatan ditampilkan",
+      "cancel": {
+        "action": "Batalkan temuan/catatan",
+        "badge": "Dibatalkan",
+        "title": "Batalkan temuan/catatan?",
+        "description": "Data tetap tersimpan dan ditandai dibatalkan; tidak dihitung dalam penyelesaian revisi. Bisa dipulihkan kapan saja.",
+        "noteLabel": "Catatan pembatalan",
+        "noteHint": "Opsional — misalnya alasan dibatalkan. Ikut tercetak di laporan PDF.",
+        "notePlaceholder": "Contoh: disepakati keluar dari scope",
+        "confirm": "Ya, batalkan",
+        "restore": "Pulihkan",
+        "done": "Temuan/catatan dibatalkan",
+        "restored": "Temuan/catatan dipulihkan",
+        "count": "{n} dibatalkan"
+      }
     },
     "locations": {
       "title": "Sesi",
