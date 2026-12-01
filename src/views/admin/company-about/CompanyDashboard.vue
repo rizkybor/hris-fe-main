@@ -3,13 +3,14 @@ import { useCompanyAboutStore } from "@/stores/companyAbout";
 import { ref, reactive, computed, onMounted } from "vue";
 import Skeleton from "@/components/common/skeleton/Skeleton.vue";
 import ListEditor from "@/components/admin/company-about/ListEditor.vue";
+import KbliEditor from "@/components/admin/company-about/KbliEditor.vue";
 import { UiPageHeader, UiButton, UiModal, UiInput, UiEmpty } from "@/components/ui";
 import { can } from "@/helpers/permissionHelper";
 import { useToastStore } from "@/stores/toast";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { localeTag } from "@/i18n";
-import { Building2, Pencil, Plus, Target, Flag, MapPin, Mail, Phone, CalendarDays, Network, Type, Save, Hash, Copy, Check, Quote, ExternalLink, Sparkles } from "lucide-vue-next";
+import { Building2, Pencil, Plus, Target, Flag, MapPin, Mail, Phone, CalendarDays, Network, Type, Save, Hash, Copy, Check, Quote, ExternalLink, Sparkles, Briefcase, Landmark, Settings2 } from "lucide-vue-next";
 
 const { t } = useI18n();
 const toast = useToastStore();
@@ -31,6 +32,12 @@ const asList = (value) => {
 };
 const missions = computed(() => asList(company.value?.mission));
 const branches = computed(() => asList(company.value?.branches));
+// Business classifications: KBLI 2020 next to its KBLI 2025 counterpart.
+const kbli = computed(() => (Array.isArray(company.value?.kbli) ? company.value.kbli : []));
+// Bank accounts come from the Bank Accounts master (Settings); the holder is the company.
+const bankAccounts = computed(() => (Array.isArray(company.value?.bank_accounts) ? company.value.bank_accounts : []));
+const accountHolder = computed(() => company.value?.legal_name || company.value?.name || "");
+const canManageBanks = computed(() => can("invoice-menu"));
 
 const established = computed(() => (company.value?.established_date ? new Date(company.value.established_date) : null));
 const establishedLabel = computed(() =>
@@ -86,6 +93,7 @@ const form = reactive({
   email: "",
   phone: "",
   branches: [],
+  kbli: [],
 });
 
 const openModal = (edit = false) => {
@@ -103,6 +111,7 @@ const openModal = (edit = false) => {
     email: c.email || "",
     phone: c.phone || "",
     branches: isEditing.value ? [...branches.value] : [],
+    kbli: isEditing.value ? kbli.value.map((row) => ({ code_2020: row.code_2020 || "", title_2020: row.title_2020 || "", code_2025: row.code_2025 || "", title_2025: row.title_2025 || "" })) : [],
   });
   showModal.value = true;
 };
@@ -121,6 +130,7 @@ const saveCompany = async () => {
     address: form.address || null,
     email: form.email || null,
     phone: form.phone || null,
+    kbli: form.kbli,
   };
 
   saving.value = true;
@@ -213,6 +223,49 @@ const saveCompany = async () => {
               </li>
             </ol>
           </section>
+
+          <!-- KBLI: 2020 code/title next to its 2025 counterpart -->
+          <section v-if="kbli.length" class="bg-ui-surface border border-ui-line rounded-ui-card overflow-hidden">
+            <div class="flex items-center gap-2.5 px-5 pt-5 pb-3">
+              <Briefcase class="w-4 h-4 text-ui-accent" />
+              <h3 class="text-ui-over uppercase tracking-wider text-ui-muted">{{ $t("company.kbli.heading") }}</h3>
+            </div>
+            <!-- Table (tablet and up) -->
+            <div class="hidden md:block px-5 pb-5">
+              <div class="rounded-ui-control border border-ui-line overflow-hidden">
+                <table class="w-full text-left">
+                  <thead class="bg-ui-subtle">
+                    <tr class="text-ui-cap font-semibold uppercase tracking-wide text-ui-muted">
+                      <th scope="col" class="px-4 py-3 w-[13%] text-center whitespace-nowrap">KBLI 2020</th>
+                      <th scope="col" class="px-4 py-3 w-[37%]">{{ $t("company.kbli.title", { year: 2020 }) }}</th>
+                      <th scope="col" class="px-4 py-3 w-[13%] text-center whitespace-nowrap">KBLI 2025</th>
+                      <th scope="col" class="px-4 py-3 w-[37%]">{{ $t("company.kbli.title", { year: 2025 }) }}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-ui-line">
+                    <tr v-for="(row, index) in kbli" :key="index" class="align-top">
+                      <td class="px-4 py-3.5 text-center text-ui-body font-medium text-ui-ink tabular-nums">{{ row.code_2020 || "—" }}</td>
+                      <td class="px-4 py-3.5 text-ui-body text-ui-text">{{ row.title_2020 || "—" }}</td>
+                      <td class="px-4 py-3.5 text-center text-ui-body font-medium text-ui-ink tabular-nums">{{ row.code_2025 || "—" }}</td>
+                      <td class="px-4 py-3.5 text-ui-body text-ui-text">{{ row.title_2025 || "—" }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <!-- Cards (phones) -->
+            <ul class="md:hidden divide-y divide-ui-line border-t border-ui-line">
+              <li v-for="(row, index) in kbli" :key="index" class="px-5 py-3.5 space-y-2.5">
+                <div v-for="year in [2020, 2025]" :key="year" class="flex gap-3 min-w-0">
+                  <span class="w-16 shrink-0 text-ui-cap text-ui-muted pt-0.5">KBLI {{ year }}</span>
+                  <div class="min-w-0">
+                    <p class="text-ui-body font-medium text-ui-ink tabular-nums">{{ row[`code_${year}`] || "—" }}</p>
+                    <p v-if="row[`title_${year}`]" class="text-ui-small text-ui-text">{{ row[`title_${year}`] }}</p>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </section>
         </div>
 
         <div class="space-y-4 lg:space-y-5 min-w-0">
@@ -255,6 +308,47 @@ const saveCompany = async () => {
             </dl>
           </section>
 
+          <!-- Bank accounts (managed in Settings › Bank Accounts) -->
+          <section v-if="bankAccounts.length || canManageBanks" class="bg-ui-surface border border-ui-line rounded-ui-card">
+            <div class="flex items-center gap-2.5 px-5 pt-5 pb-2">
+              <Landmark class="w-4 h-4 text-ui-accent" />
+              <h3 class="text-ui-over uppercase tracking-wider text-ui-muted">{{ $t("company.bank.heading") }}</h3>
+              <router-link
+                v-if="canManageBanks"
+                :to="{ name: 'admin.settings.bank-accounts' }"
+                class="ml-auto inline-flex items-center gap-1 text-ui-cap font-medium text-ui-accent hover:underline"
+              >
+                <Settings2 class="w-3.5 h-3.5" />{{ $t("company.bank.manage") }}
+              </router-link>
+            </div>
+            <ul v-if="bankAccounts.length" class="divide-y divide-ui-line">
+              <li v-for="account in bankAccounts" :key="account.id" class="flex items-start gap-3 px-5 py-3.5 min-w-0">
+                <span class="w-8 h-8 shrink-0 rounded-ui-control bg-ui-subtle text-ui-muted inline-flex items-center justify-center">
+                  <Landmark class="w-4 h-4" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-ui-cap text-ui-muted">{{ account.bank_name }}</p>
+                  <p class="text-ui-body font-semibold text-ui-ink tabular-nums tracking-wide break-all">{{ account.account_number }}</p>
+                  <p v-if="accountHolder" class="text-ui-cap text-ui-text mt-0.5">{{ $t("company.bank.holder", { name: accountHolder }) }}</p>
+                  <p v-if="account.bank_code || account.swift_code" class="text-ui-cap text-ui-faint mt-0.5 tabular-nums">
+                    <template v-if="account.bank_code">{{ $t("company.bank.code") }} {{ account.bank_code }}</template><template v-if="account.bank_code && account.swift_code"> · </template><template v-if="account.swift_code">SWIFT {{ account.swift_code }}</template>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="ui-press w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-ui-control text-ui-faint hover:text-ui-ink hover:bg-ui-hover focus:outline-none focus-visible:shadow-ui-focus"
+                  :aria-label="`${$t('common.actions.copy')} ${account.bank_name} ${account.account_number}`"
+                  :title="$t('company.bank.copy')"
+                  @click="copy({ key: `bank-${account.id}`, label: `${$t('company.bank.number')} ${account.bank_name}`, value: account.account_number })"
+                >
+                  <Check v-if="copiedKey === `bank-${account.id}`" class="w-4 h-4 text-ui-ok" />
+                  <Copy v-else class="w-4 h-4" />
+                </button>
+              </li>
+            </ul>
+            <p v-else class="px-5 pb-5 text-ui-small text-ui-muted">{{ $t("company.bank.empty") }}</p>
+          </section>
+
           <!-- Branches -->
           <section v-if="branches.length" class="bg-ui-surface border border-ui-line rounded-ui-card p-5">
             <div class="flex items-center gap-2.5 mb-3">
@@ -294,6 +388,13 @@ const saveCompany = async () => {
             <UiInput v-model="form.npwp" :label="$t('company.fields.npwpOptional')" placeholder="00.000.000.0-000.000" />
             <UiInput v-model="form.established_date" type="date" :label="$t('company.fields.establishedDate')" :icon="CalendarDays" />
           </div>
+        </fieldset>
+
+        <fieldset class="space-y-3 pt-5 border-t border-ui-line">
+          <legend class="sr-only">{{ $t("company.kbli.heading") }}</legend>
+          <p class="flex items-center gap-2 text-ui-over uppercase text-ui-muted"><Briefcase class="w-3.5 h-3.5" />{{ $t("company.kbli.heading") }}</p>
+          <p class="text-ui-cap text-ui-muted">{{ $t("company.kbli.hint") }}</p>
+          <KbliEditor v-model="form.kbli" />
         </fieldset>
 
         <fieldset class="space-y-4 pt-5 border-t border-ui-line">

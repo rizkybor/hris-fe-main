@@ -38,5 +38,24 @@
   "toast": {
     "saved": "Company profile saved",
     "created": "Company profile created"
+  },
+  "kbli": {
+    "heading": "KBLI codes",
+    "hint": "Indonesian Standard Industrial Classification. Enter the KBLI 2020 code & title and its KBLI 2025 counterpart.",
+    "code": "KBLI {year} code",
+    "title": "KBLI {year} title",
+    "codePlaceholder": "Code, e.g. 62024",
+    "titlePlaceholder": "KBLI title",
+    "add": "Add KBLI",
+    "remove": "Remove KBLI row {n}"
+  },
+  "bank": {
+    "heading": "Company bank accounts",
+    "manage": "Manage",
+    "holder": "Account holder: {name}",
+    "code": "Bank code",
+    "number": "Account no.",
+    "copy": "Copy account number",
+    "empty": "No bank accounts yet. Add them in Settings › Bank Accounts."
   }
 }
