@@ -38,5 +38,24 @@
   "toast": {
     "saved": "Profil perusahaan disimpan",
     "created": "Profil perusahaan dibuat"
+  },
+  "kbli": {
+    "heading": "Kode KBLI",
+    "hint": "Klasifikasi Baku Lapangan Usaha Indonesia. Isi kode & judul KBLI 2020 beserta padanannya di KBLI 2025.",
+    "code": "Kode KBLI {year}",
+    "title": "Judul KBLI {year}",
+    "codePlaceholder": "Kode, mis. 62024",
+    "titlePlaceholder": "Judul KBLI",
+    "add": "Tambah KBLI",
+    "remove": "Hapus KBLI baris {n}"
+  },
+  "bank": {
+    "heading": "No. Rekening Perusahaan",
+    "manage": "Kelola",
+    "holder": "a.n. {name}",
+    "code": "Kode bank",
+    "number": "No. rekening",
+    "copy": "Salin no. rekening",
+    "empty": "Belum ada rekening. Tambahkan lewat Pengaturan › Rekening Bank."
   }
 }

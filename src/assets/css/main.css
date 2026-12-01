@@ -1994,6 +1994,10 @@ button:disabled,
   width: 120px;
 }
 
+.w-\[13\%\] {
+  width: 13%;
+}
+
 .w-\[14px\] {
   width: 14px;
 }
@@ -2044,6 +2048,10 @@ button:disabled,
 
 .w-\[30px\] {
   width: 30px;
+}
+
+.w-\[37\%\] {
+  width: 37%;
 }
 
 .w-\[38\%\] {
@@ -4397,6 +4405,10 @@ button:disabled,
 
 .pr-10 {
   padding-right: 2.5rem;
+}
+
+.pr-11 {
+  padding-right: 2.75rem;
 }
 
 .pr-2 {
