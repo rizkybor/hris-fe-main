@@ -18,6 +18,7 @@ import {
   FileImage,
   FileSpreadsheet,
   FileArchive,
+  FileJson,
   File as FileIcon,
 } from "lucide-vue-next";
 import Alert from "@/components/common/Alert.vue";
@@ -57,6 +58,7 @@ const fileTypeMeta = (mime) => {
     return { icon: FileSpreadsheet, tint: "bg-green-600/10", ink: "text-green-700", label: "bg-green-700" };
   if (mime.includes("zip") || mime.includes("compressed") || mime.includes("archive"))
     return { icon: FileArchive, tint: "bg-amber-500/10", ink: "text-amber-600", label: "bg-amber-600" };
+  if (mime === "application/json") return { icon: FileJson, class: "text-violet-600" };
   if (mime.includes("word") || mime === "application/msword")
     return { icon: FileText, tint: "bg-blue-500/10", ink: "text-blue-600", label: "bg-blue-600" };
   if (mime.includes("presentation") || mime.includes("powerpoint"))
