@@ -11,6 +11,7 @@ import {
   FileImage,
   FileSpreadsheet,
   FileArchive,
+  FileJson,
   File as FileIcon,
   Info,
   Paperclip,
@@ -170,6 +171,7 @@ const fileTypeMeta = (mime) => {
     return { icon: FileSpreadsheet, class: "text-green-600" };
   if (mime.includes("zip") || mime.includes("compressed") || mime.includes("archive"))
     return { icon: FileArchive, class: "text-amber-500" };
+  if (mime === "application/json") return { icon: FileJson, class: "text-violet-600" };
   if (mime.includes("word") || mime === "application/msword")
     return { icon: FileText, class: "text-blue-500" };
   return { icon: FileIcon, class: "text-gray-400" };
