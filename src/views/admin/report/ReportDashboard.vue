@@ -1607,33 +1607,40 @@ const mobileCard = (row) => {
           <p v-else class="text-ui-small text-ui-muted">{{ $t('reports.raport.noCompleted') }}</p>
         </div>
 
-        <div v-if="staffRaportDetail.performance_review" class="border-t border-ui-line pt-4">
-          <h4 class="text-ui-h3 text-ui-ink mb-2">{{ $t('reports.raport.latestReview') }}</h4>
-          <div class="bg-ui-subtle rounded-ui-control p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2 text-ui-cap text-ui-muted">
-              <span>
-                {{ staffRaportDetail.performance_review.period }}
-                <span v-if="staffRaportDetail.performance_review.reviewer_name"> • {{ $t('reports.raport.reviewedBy', { name: staffRaportDetail.performance_review.reviewer_name }) }}</span>
-              </span>
-              <span class="flex items-center gap-0.5 shrink-0">
-                <Star
-                  v-for="i in 5"
-                  :key="i"
-                  class="w-3.5 h-3.5"
-                  :class="i <= Math.round(staffRaportDetail.performance_review.overall_rating) ? 'text-ui-warn' : 'text-ui-line-strong'"
-                  :fill="i <= Math.round(staffRaportDetail.performance_review.overall_rating) ? 'currentColor' : 'none'"
-                />
-                <span class="font-medium text-ui-ink tabular-nums ml-1">{{ staffRaportDetail.performance_review.overall_rating }}/5</span>
-              </span>
-            </div>
-            <div v-if="staffRaportDetail.performance_review.category_scores" class="flex flex-wrap gap-1.5">
-              <UiBadge v-for="(score, category) in staffRaportDetail.performance_review.category_scores" :key="category" tone="outline" class="capitalize">
-                {{ category.replace("_", " ") }}: {{ score }}/5
-              </UiBadge>
-            </div>
-            <p v-if="staffRaportDetail.performance_review.strengths" class="text-ui-cap text-ui-text"><strong class="text-ui-ink">{{ $t('reports.raport.strengths') }}</strong> {{ staffRaportDetail.performance_review.strengths }}</p>
-            <p v-if="staffRaportDetail.performance_review.areas_for_improvement" class="text-ui-cap text-ui-text"><strong class="text-ui-ink">{{ $t('reports.raport.improvements') }}</strong> {{ staffRaportDetail.performance_review.areas_for_improvement }}</p>
-          </div>
+        <div v-if="staffRaportDetail.performance_reviews?.length" class="border-t border-ui-line pt-4">
+          <h4 class="text-ui-h3 text-ui-ink mb-2">
+            {{ $t('reports.raport.performanceReviews') }}
+            <span v-if="staffRaportDetail.performance_reviews.length > 1" class="text-ui-small font-normal text-ui-muted tabular-nums">({{ staffRaportDetail.performance_reviews.length }})</span>
+          </h4>
+          <ul class="space-y-2">
+            <li v-for="(review, index) in staffRaportDetail.performance_reviews" :key="review.id" class="bg-ui-subtle rounded-ui-control p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-ui-cap text-ui-muted">
+                <span class="min-w-0">
+                  <span class="font-medium text-ui-ink">{{ review.period }}</span>
+                  <UiBadge v-if="index === 0 && staffRaportDetail.performance_reviews.length > 1" tone="accent" class="ml-1.5 align-middle">{{ $t('reports.raport.latestBadge') }}</UiBadge>
+                  <span v-if="review.reviewer_name"> • {{ $t('reports.raport.reviewedBy', { name: review.reviewer_name }) }}</span>
+                </span>
+                <span class="flex items-center gap-0.5 shrink-0">
+                  <Star
+                    v-for="i in 5"
+                    :key="i"
+                    class="w-3.5 h-3.5"
+                    :class="i <= Math.round(review.overall_rating) ? 'text-ui-warn' : 'text-ui-line-strong'"
+                    :fill="i <= Math.round(review.overall_rating) ? 'currentColor' : 'none'"
+                  />
+                  <span class="font-medium text-ui-ink tabular-nums ml-1">{{ review.overall_rating }}/5</span>
+                </span>
+              </div>
+              <div v-if="review.category_scores" class="flex flex-wrap gap-1.5">
+                <UiBadge v-for="(score, category) in review.category_scores" :key="category" tone="outline" class="capitalize">
+                  {{ category.replace("_", " ") }}: {{ score }}/5
+                </UiBadge>
+              </div>
+              <p v-if="review.strengths" class="text-ui-cap text-ui-text"><strong class="text-ui-ink">{{ $t('reports.raport.strengths') }}</strong> {{ review.strengths }}</p>
+              <p v-if="review.areas_for_improvement" class="text-ui-cap text-ui-text"><strong class="text-ui-ink">{{ $t('reports.raport.improvements') }}</strong> {{ review.areas_for_improvement }}</p>
+              <p v-if="review.goals_next_period" class="text-ui-cap text-ui-text"><strong class="text-ui-ink">{{ $t('reports.raport.goals') }}</strong> {{ review.goals_next_period }}</p>
+            </li>
+          </ul>
         </div>
 
         <div v-if="staffRaportDetail.reviews?.length" class="pt-4 border-t border-ui-line">
