@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Upload, FileSpreadsheet, CheckCircle2 } from "lucide-vue-next";
+import { Upload, FileSpreadsheet, CheckCircle2, Download } from "lucide-vue-next";
 import { UiModal, UiButton, UiAlert, UiSwitch } from "@/components/ui";
 import { useLeadStore } from "@/stores/lead";
 import { useToastStore } from "@/stores/toast";
@@ -39,6 +39,18 @@ function onPick(event) {
   error.value = "";
 }
 
+const downloadingTemplate = ref(false);
+async function downloadTemplate() {
+  downloadingTemplate.value = true;
+  try {
+    await store.downloadImportTemplate();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    downloadingTemplate.value = false;
+  }
+}
+
 async function upload() {
   if (!file.value) return;
   if (replace.value) {
@@ -72,8 +84,12 @@ async function upload() {
       <label v-file-drop class="flex flex-col items-center justify-center gap-2 border border-dashed border-ui-line-strong rounded-ui-card p-6 text-center cursor-pointer hover:bg-ui-hover">
         <FileSpreadsheet class="w-7 h-7 text-ui-muted" />
         <span class="text-ui-small font-medium text-ui-ink">{{ file ? file.name : $t("leads.import.pick") }}</span>
-        <input type="file" accept=".csv,text/csv" class="sr-only" @change="onPick" />
+        <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" @change="onPick" />
       </label>
+      <div class="flex items-start justify-between gap-3 rounded-ui-card bg-ui-subtle p-3">
+        <p class="text-ui-cap text-ui-muted">{{ $t("leads.import.templateHint") }}</p>
+        <UiButton size="sm" variant="secondary" :icon="Download" :loading="downloadingTemplate" class="shrink-0" @click="downloadTemplate">{{ $t("leads.import.template") }}</UiButton>
+      </div>
       <p class="text-ui-cap text-ui-muted">{{ $t("leads.import.hint") }}</p>
       <div v-if="can('leads-delete')" class="rounded-ui-card border border-ui-line p-3">
         <UiSwitch v-model="replace" :label="$t('leads.import.replace')" :description="$t('leads.import.replaceHint')" />

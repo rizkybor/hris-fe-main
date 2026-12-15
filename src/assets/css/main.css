@@ -8877,10 +8877,6 @@ html {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .xl\:grid-cols-7 {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
   .xl\:grid-cols-\[minmax\(0\2c 1fr\)_300px\] {
     grid-template-columns: minmax(0,1fr) 300px;
   }
@@ -8939,6 +8935,10 @@ html {
   .\32xl\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .\32xl\:grid-cols-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
 }
 
 @media print {
@@ -8977,6 +8977,14 @@ html {
           appearance: none;
 }
 
+.\[\&\>div\]\:max-h-\[520px\]>div {
+  max-height: 520px;
+}
+
+.\[\&\>div\]\:overflow-y-auto>div {
+  overflow-y: auto;
+}
+
 .\[\&_input\]\:uppercase input {
   text-transform: uppercase;
 }
@@ -8984,4 +8992,16 @@ html {
 .\[\&_input\]\:tabular-nums input {
   --tw-numeric-spacing: tabular-nums;
   font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction);
+}
+
+.\[\&_thead_th\]\:sticky thead th {
+  position: sticky;
+}
+
+.\[\&_thead_th\]\:top-0 thead th {
+  top: 0px;
+}
+
+.\[\&_thead_th\]\:z-10 thead th {
+  z-index: 10;
 }
