@@ -6612,6 +6612,11 @@ html {
   background-color: rgb(var(--ui-hover) / 0.6);
 }
 
+.hover\:bg-ui-info-soft:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(var(--ui-info-soft) / var(--tw-bg-opacity, 1));
+}
+
 .hover\:bg-ui-ink\/90:hover {
   background-color: rgb(var(--ui-ink-fill) / 0.9);
 }
@@ -6665,6 +6670,11 @@ html {
 .hover\:text-ui-bad:hover {
   --tw-text-opacity: 1;
   color: rgb(var(--ui-bad) / var(--tw-text-opacity, 1));
+}
+
+.hover\:text-ui-info:hover {
+  --tw-text-opacity: 1;
+  color: rgb(var(--ui-info) / var(--tw-text-opacity, 1));
 }
 
 .hover\:text-ui-ink:hover {
@@ -8857,6 +8867,10 @@ html {
 
   .xl\:grid-cols-5 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .xl\:grid-cols-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
   .xl\:grid-cols-\[minmax\(0\2c 1fr\)_300px\] {

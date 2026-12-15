@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info } from "lucide-vue-next";
+import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch } from "lucide-vue-next";
 import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import { useLeadStore } from "@/stores/lead";
@@ -73,6 +73,20 @@ async function cancelSearch() {
     await loadOverview();
   } catch (err) {
     toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
+// --- Email finder (free: scans the leads' own websites) ---------------------------
+const findingEmails = ref(false);
+async function findAllEmails() {
+  findingEmails.value = true;
+  try {
+    const queued = await store.findEmails();
+    toast.success(queued ? t("leads.email.queued", { count: queued }) : t("leads.email.nothingToScan"), queued ? t("leads.email.queuedHint") : "");
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    findingEmails.value = false;
   }
 }
 
@@ -203,6 +217,13 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           {{ $t("leads.search.progress", { done: activeRun.queries_done, total: activeRun.queries_total, found: activeRun.places_found, new: activeRun.leads_new }) }}
         </p>
         <p v-if="activeRun.status === 'queued'" class="text-ui-cap text-ui-faint flex gap-1.5"><Info class="w-3.5 h-3.5 shrink-0 mt-0.5" />{{ $t("leads.search.workerHint") }}</p>
+      </div>
+    </UiCard>
+
+    <UiCard v-if="can('leads-search')" :title="$t('leads.email.findAll')" :subtitle="$t('leads.email.findAllHint')">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <p class="text-ui-cap text-ui-muted flex gap-1.5 flex-1"><Info class="w-3.5 h-3.5 shrink-0 mt-0.5" />{{ $t("leads.email.limitNote") }}</p>
+        <UiButton variant="secondary" :icon="MailSearch" :loading="findingEmails" @click="findAllEmails">{{ $t("leads.email.findAll") }}</UiButton>
       </div>
     </UiCard>
 

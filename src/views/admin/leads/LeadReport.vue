@@ -2,7 +2,7 @@
 import { ref, computed, watch, defineAsyncComponent } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
-import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink } from "lucide-vue-next";
+import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink, Mail } from "lucide-vue-next";
 import { UiPageHeader, UiStat, UiCard, UiChips, UiTable, UiEmpty, UiBadge } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import { leadStatusTone, whatsappUrl } from "@/components/admin/leads/leadStatus";
@@ -84,12 +84,13 @@ const websiteColumns = computed(() => [
 
     <div class="flex justify-end"><UiChips v-model="days" :options="periodOptions" size="sm" /></div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
       <UiStat :label="$t('leads.report.total')" :value="s.total ?? 0" :icon="Users" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.noWebsite')" :value="s.no_website ?? 0" :icon="GlobeLock" tone="warn" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.new')" :value="s.new ?? 0" :icon="Sparkles" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.newNoWebsite')" :value="s.new_no_website ?? 0" :icon="Target" tone="accent" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.nowHasWebsite')" :value="s.now_has_website ?? 0" :icon="Globe" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.withEmail')" :value="s.with_email ?? 0" :icon="Mail" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.converted')" :value="s.converted ?? 0" :icon="Handshake" tone="ok" :loading="loading && !report" />
     </div>
 

@@ -1,13 +1,13 @@
 <script setup>
 import { ref, watch, computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { MapPin, Phone, Globe, Star, MessageCircle, ExternalLink, Save, Handshake } from "lucide-vue-next";
+import { MapPin, Phone, Globe, Star, MessageCircle, ExternalLink, Save, Handshake, Mail } from "lucide-vue-next";
 import { UiDrawer, UiInput, UiSelect, UiButton, UiBadge } from "@/components/ui";
 import { useLeadStore } from "@/stores/lead";
 import { useToastStore } from "@/stores/toast";
 import { errorMessage } from "@/helpers/errorHelper";
 import { can } from "@/helpers/permissionHelper";
-import { leadStatusOptions, whatsappUrl } from "./leadStatus";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge } from "./leadStatus";
 
 const props = defineProps({ lead: { type: Object, default: null } });
 const open = defineModel("open", { type: Boolean, default: false });
@@ -25,8 +25,8 @@ watch(
   () => [props.lead, open.value],
   () => {
     if (!props.lead) return;
-    const { name, phone, category, location, address, status, notes } = props.lead;
-    form.value = { name, phone: phone || "", category: category || "", location: location || "", address: address || "", status, notes: notes || "" };
+    const { name, phone, email, category, location, address, status, notes } = props.lead;
+    form.value = { name, phone: phone || "", email: email || "", category: category || "", location: location || "", address: address || "", status, notes: notes || "" };
     errors.value = {};
   },
   { immediate: true }
@@ -39,7 +39,10 @@ async function save() {
   saving.value = true;
   errors.value = {};
   try {
-    const lead = await store.updateLead(props.lead.id, form.value);
+    // Only send email when it changed, so a site-found email keeps its source.
+    const payload = { ...form.value, email: form.value.email.trim() || null };
+    if ((props.lead.email || null) === payload.email) delete payload.email;
+    const lead = await store.updateLead(props.lead.id, payload);
     toast.success(t("leads.edit.saved"));
     emit("saved", lead);
     open.value = false;
@@ -60,15 +63,17 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
       <!-- Scraped info (read only) -->
       <div class="rounded-ui-card border border-ui-line bg-ui-subtle/40 p-4 space-y-2 text-ui-small">
         <div class="flex items-center gap-2 flex-wrap">
-          <UiBadge :tone="lead.has_website ? 'ok' : 'warn'" dot>{{ lead.has_website ? $t("leads.list.websiteYes") : $t("leads.list.noWebsite") }}</UiBadge>
+          <UiBadge :tone="websiteBadge(lead)?.tone || 'ok'" dot>{{ websiteBadge(lead)?.label || $t("leads.list.websiteYes") }}</UiBadge>
           <span v-if="lead.rating" class="inline-flex items-center gap-1 text-ui-muted"><Star class="w-3.5 h-3.5" /> {{ lead.rating }} · {{ lead.review_count }} {{ $t("leads.fields.reviews").toLowerCase() }}</span>
           <UiBadge v-if="lead.client" tone="accent"><Handshake class="w-3 h-3 mr-1 inline" />{{ lead.client.name }}</UiBadge>
         </div>
         <p v-if="lead.address" class="flex gap-2 text-ui-muted"><MapPin class="w-4 h-4 shrink-0 mt-0.5" />{{ lead.address }}</p>
         <p v-if="lead.phone" class="flex gap-2 text-ui-muted"><Phone class="w-4 h-4 shrink-0 mt-0.5" />{{ lead.phone }}</p>
+        <p v-if="lead.email" class="flex gap-2 text-ui-muted break-all"><Mail class="w-4 h-4 shrink-0 mt-0.5" />{{ lead.email }}<span class="text-ui-faint">· {{ $t(`leads.email.source.${lead.email_source || "manual"}`) }}</span></p>
         <p v-if="lead.website" class="flex gap-2 text-ui-muted break-all"><Globe class="w-4 h-4 shrink-0 mt-0.5" /><a :href="lead.website" target="_blank" rel="noopener" class="hover:underline">{{ lead.website }}</a></p>
         <div class="flex flex-wrap gap-2 pt-1">
           <UiButton v-if="whatsappUrl(lead)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(lead)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
+          <UiButton v-if="mailtoUrl(lead)" size="sm" variant="secondary" :icon="Mail" :href="mailtoUrl(lead)">{{ $t("leads.list.email") }}</UiButton>
           <UiButton v-if="lead.maps_url" size="sm" variant="secondary" :icon="ExternalLink" :href="lead.maps_url" target="_blank" rel="noopener">{{ $t("leads.list.openMaps") }}</UiButton>
           <UiButton v-if="can('leads-convert') && !lead.client_id" size="sm" variant="secondary" :icon="Handshake" @click="emit('convert', lead)">{{ $t("leads.list.convert") }}</UiButton>
         </div>
@@ -80,6 +85,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
         <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="4" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
         <UiInput v-model="form.name" :label="$t('leads.fields.name')" required :disabled="!canEdit" :error="err('name')" class="md:col-span-2" />
         <UiInput v-model="form.phone" :label="$t('leads.fields.phone')" :disabled="!canEdit" :error="err('phone')" />
+        <UiInput v-model="form.email" type="email" :label="$t('leads.fields.email')" :hint="lead.has_website && !lead.email && lead.email_checked_at ? $t('leads.email.notFoundHint') : $t('leads.email.manualHint')" :disabled="!canEdit" :error="err('email')" />
         <UiInput v-model="form.category" :label="$t('leads.fields.category')" :disabled="!canEdit" :error="err('category')" />
         <UiInput v-model="form.location" :label="$t('leads.fields.location')" :disabled="!canEdit" :error="err('location')" />
         <UiInput v-model="form.address" :label="$t('leads.fields.address')" :rows="2" :disabled="!canEdit" :error="err('address')" class="md:col-span-2" />

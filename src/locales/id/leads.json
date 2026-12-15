@@ -25,7 +25,9 @@
     "firstSeen": "Pertama ditemukan",
     "lastSeen": "Terakhir terlihat",
     "businessStatus": "Status bisnis",
-    "client": "Client"
+    "client": "Client",
+    "email": "Email",
+    "contact": "Kontak"
   },
   "list": {
     "title": "Pencari Leads",
@@ -52,7 +54,12 @@
     "deleteConfirm": "Hapus lead \"{name}\"? Lead ini tidak akan muncul lagi walau pencarian dijalankan ulang.",
     "deleted": "Lead dihapus",
     "statusUpdated": "Status diperbarui",
-    "itemLabel": "leads"
+    "itemLabel": "leads",
+    "email": "Email",
+    "emailAny": "Email: semua",
+    "emailYes": "Punya email",
+    "emailNo": "Tanpa email",
+    "onlyPlatform": "Hanya {platform}"
   },
   "bulk": {
     "selected": "{count} dipilih",
@@ -107,7 +114,8 @@
     "priorityHint": "Baru, belum punya website, belum dihubungi, ulasan terbanyak.",
     "nowHasWebsiteTitle": "Leads yang kini punya website",
     "nowHasWebsiteHint": "Dulu belum punya website. Turunkan prioritas, atau tawarkan redesign/migrasi.",
-    "empty": "Belum ada data"
+    "empty": "Belum ada data",
+    "withEmail": "Punya email"
   },
   "search": {
     "title": "Pencarian & Pengaturan",
@@ -172,5 +180,21 @@
     "done": "Import selesai",
     "result": "{new} lead baru, {updated} diperbarui dari {rows} baris",
     "skipped": "{skipped} baris dilewati (tanpa nama atau link Google Maps)."
+  },
+  "email": {
+    "findSelected": "Cari email",
+    "findAll": "Cari email dari website",
+    "findAllHint": "Cek website semua lead yang belum punya email. Gratis, berjalan di background.",
+    "queued": "{count} website sedang dicek",
+    "queuedHint": "Email yang ditemukan muncul otomatis di daftar dalam beberapa menit.",
+    "nothingToScan": "Tidak ada website yang perlu dicek",
+    "afterImport": "Email sedang dicari dari website lead baru di background.",
+    "manualHint": "Bisa diisi manual, mis. dari Instagram/Facebook bisnis.",
+    "notFoundHint": "Tidak ditemukan di website. Isi manual bila tahu.",
+    "source": {
+      "website": "dari website",
+      "manual": "diisi manual"
+    },
+    "limitNote": "Google Maps tidak menyimpan email; email dicari dari website lead, jadi hanya lead yang punya website yang bisa ditemukan otomatis."
   }
 }
