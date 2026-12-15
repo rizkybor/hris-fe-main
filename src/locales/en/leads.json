@@ -25,7 +25,9 @@
     "firstSeen": "First found",
     "lastSeen": "Last seen",
     "businessStatus": "Business status",
-    "client": "Client"
+    "client": "Client",
+    "email": "Email",
+    "contact": "Contact"
   },
   "list": {
     "title": "Leads Finder",
@@ -52,7 +54,12 @@
     "deleteConfirm": "Delete lead \"{name}\"? It will not come back even if a search is run again.",
     "deleted": "Lead deleted",
     "statusUpdated": "Status updated",
-    "itemLabel": "leads"
+    "itemLabel": "leads",
+    "email": "Email",
+    "emailAny": "Email: any",
+    "emailYes": "Has email",
+    "emailNo": "No email",
+    "onlyPlatform": "Only {platform}"
   },
   "bulk": {
     "selected": "{count} selected",
@@ -107,7 +114,8 @@
     "priorityHint": "New, no website, not contacted yet, most reviewed.",
     "nowHasWebsiteTitle": "Leads that now have a website",
     "nowHasWebsiteHint": "Previously without a website. Lower the priority, or offer a redesign/migration.",
-    "empty": "No data yet"
+    "empty": "No data yet",
+    "withEmail": "With email"
   },
   "search": {
     "title": "Search & Settings",
@@ -172,5 +180,21 @@
     "done": "Import finished",
     "result": "{new} new leads, {updated} updated from {rows} rows",
     "skipped": "{skipped} rows skipped (no name or Google Maps link)."
+  },
+  "email": {
+    "findSelected": "Find email",
+    "findAll": "Find emails on websites",
+    "findAllHint": "Check the website of every lead without an email. Free, runs in the background.",
+    "queued": "{count} websites are being checked",
+    "queuedHint": "Emails found appear in the list automatically within a few minutes.",
+    "nothingToScan": "No websites to check",
+    "afterImport": "Emails are being looked up on the new leads' websites in the background.",
+    "manualHint": "Can be filled in by hand, e.g. from the business Instagram/Facebook.",
+    "notFoundHint": "Not found on the website. Fill in by hand if known.",
+    "source": {
+      "website": "from website",
+      "manual": "entered manually"
+    },
+    "limitNote": "Google Maps has no email; emails are looked up on the lead's website, so only leads with a website can be found automatically."
   }
 }

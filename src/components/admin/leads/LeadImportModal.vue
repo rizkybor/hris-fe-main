@@ -62,6 +62,7 @@ async function upload() {
       <UiAlert v-if="result" tone="ok">
         <span class="inline-flex items-center gap-1.5"><CheckCircle2 class="w-4 h-4" />{{ $t("leads.import.result", result) }}</span>
         <span v-if="result.skipped" class="block mt-1">{{ $t("leads.import.skipped", result) }}</span>
+        <span v-if="result.email_scan_queued" class="block mt-1">{{ $t("leads.email.afterImport") }}</span>
       </UiAlert>
     </div>
     <template #footer="{ close }">

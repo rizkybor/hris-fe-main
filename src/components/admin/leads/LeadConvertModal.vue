@@ -33,7 +33,7 @@ watch(
       name: l.name,
       pic_name: "",
       pic_phone: (l.phone || "").slice(0, 20),
-      email: "",
+      email: l.email || "",
       address: l.address || "",
       field: l.category || "",
       notes: [l.notes, l.maps_url].filter(Boolean).join("\n"),

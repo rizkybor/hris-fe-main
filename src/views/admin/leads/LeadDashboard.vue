@@ -3,14 +3,14 @@ import { ref, computed, watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash-es";
-import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload } from "lucide-vue-next";
+import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Mail, MailSearch } from "lucide-vue-next";
 import { UiPageHeader, UiButton, UiInput, UiSelect, UiTable, UiBadge, UiEmpty, UiPagination, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
 import LeadBulkEditModal from "@/components/admin/leads/LeadBulkEditModal.vue";
 import LeadConvertModal from "@/components/admin/leads/LeadConvertModal.vue";
 import LeadImportModal from "@/components/admin/leads/LeadImportModal.vue";
-import { leadStatusOptions, whatsappUrl } from "@/components/admin/leads/leadStatus";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge } from "@/components/admin/leads/leadStatus";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
 import { useToastStore } from "@/stores/toast";
@@ -26,7 +26,7 @@ const { leadsData, filterOptions } = storeToRefs(store);
 const alertModal = useAlertModalStore();
 const toast = useToastStore();
 
-const list = useListState("leads", { search: "", status: "", category: "", location: "", has_website: "", new_days: "", page: 1, per_page: 25 });
+const list = useListState("leads", { search: "", status: "", category: "", location: "", has_website: "", has_email: "", new_days: "", page: 1, per_page: 25 });
 const params = computed(() => ({ ...list }));
 
 let listShown = false;
@@ -53,6 +53,11 @@ const websiteFilterOptions = computed(() => [
   { value: "", label: t("leads.list.websiteAny") },
   { value: "0", label: t("leads.list.websiteNo") },
   { value: "1", label: t("leads.list.websiteYes") },
+]);
+const emailFilterOptions = computed(() => [
+  { value: "", label: t("leads.list.emailAny") },
+  { value: "1", label: t("leads.list.emailYes") },
+  { value: "0", label: t("leads.list.emailNo") },
 ]);
 const newFilterOptions = computed(() => [
   { value: "", label: t("leads.list.newAny") },
@@ -82,17 +87,17 @@ const clearSelection = () => (selected.value = new Set());
 
 // Filters change what is visible: drop a selection the user can no longer see.
 watch(
-  () => [list.search, list.status, list.category, list.location, list.has_website, list.new_days],
+  () => [list.search, list.status, list.category, list.location, list.has_website, list.has_email, list.new_days],
   clearSelection
 );
 
 const columns = computed(() => [
   { key: "select", label: "", width: 40 },
   { key: "name", label: t("leads.fields.name") },
-  { key: "phone", label: t("leads.fields.phone") },
+  { key: "contact", label: t("leads.fields.contact") },
   { key: "reviews", label: t("leads.fields.reviews"), align: "right", width: 100 },
   { key: "status", label: t("leads.fields.status"), width: 190 },
-  { key: "actions", label: "", align: "right", width: 168 },
+  { key: "actions", label: "", align: "right", width: 200 },
 ]);
 
 // --- Row actions --------------------------------------------------------------
@@ -138,6 +143,16 @@ async function removeLead(lead) {
 }
 
 // --- Bulk actions -------------------------------------------------------------
+async function bulkFindEmails() {
+  try {
+    const queued = await store.findEmails(selectedIds.value);
+    toast.success(queued ? t("leads.email.queued", { count: queued }) : t("leads.email.nothingToScan"), queued ? t("leads.email.queuedHint") : "");
+    clearSelection();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
 const bulkOpen = ref(false);
 const bulkSaving = ref(false);
 
@@ -206,6 +221,7 @@ function onImported() {
         <UiSelect v-model="list.has_website" :options="websiteFilterOptions" class="md:w-[160px]" :aria-label="$t('leads.fields.website')" />
         <UiSelect v-model="list.category" :options="categoryFilterOptions" class="md:w-[180px]" :aria-label="$t('leads.fields.category')" />
         <UiSelect v-model="list.location" :options="locationFilterOptions" class="md:w-[170px]" :aria-label="$t('leads.fields.location')" />
+        <UiSelect v-model="list.has_email" :options="emailFilterOptions" class="md:w-[150px]" :aria-label="$t('leads.fields.email')" />
         <UiSelect v-model="list.new_days" :options="newFilterOptions" class="md:w-[150px]" :aria-label="$t('leads.fields.firstSeen')" />
       </div>
 
@@ -219,6 +235,7 @@ function onImported() {
           <span class="text-ui-small font-medium text-ui-ink">{{ $t("leads.bulk.selected", { count: selectedIds.length }) }}</span>
           <div class="flex items-center gap-2 ml-auto">
             <UiButton v-if="can('leads-edit')" size="sm" variant="secondary" :icon="Pencil" @click="bulkOpen = true">{{ $t("leads.bulk.edit") }}</UiButton>
+            <UiButton v-if="can('leads-search')" size="sm" variant="secondary" :icon="MailSearch" @click="bulkFindEmails">{{ $t("leads.email.findSelected") }}</UiButton>
             <UiButton v-if="can('leads-delete')" size="sm" variant="danger" :icon="Trash2" @click="bulkDelete">{{ $t("leads.bulk.delete") }}</UiButton>
             <UiButton size="sm" variant="ghost" :icon="X" @click="clearSelection">{{ $t("leads.bulk.clear") }}</UiButton>
           </div>
@@ -244,13 +261,14 @@ function onImported() {
             <p class="font-medium text-ui-ink truncate max-w-[360px]">{{ row.name }}</p>
             <p class="text-ui-cap text-ui-muted truncate max-w-[360px]">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
             <div class="flex items-center gap-1.5 mt-1">
-              <UiBadge v-if="!row.has_website" tone="warn" dot>{{ $t("leads.list.noWebsite") }}</UiBadge>
+              <UiBadge v-if="websiteBadge(row)" :tone="websiteBadge(row).tone" dot>{{ websiteBadge(row).label }}</UiBadge>
               <UiBadge v-if="row.client" tone="accent"><Handshake class="w-3 h-3 mr-1 inline" />{{ $t("leads.list.converted") }}</UiBadge>
             </div>
           </div>
         </template>
-        <template #cell-phone="{ row }">
-          <span class="text-ui-small tabular-nums">{{ row.phone || "—" }}</span>
+        <template #cell-contact="{ row }">
+          <p class="text-ui-small tabular-nums">{{ row.phone || "—" }}</p>
+          <p v-if="row.email" class="text-ui-cap text-ui-muted truncate max-w-[220px]">{{ row.email }}</p>
         </template>
         <template #cell-reviews="{ row }">
           <span class="inline-flex items-center gap-1 text-ui-small tabular-nums">
@@ -265,6 +283,7 @@ function onImported() {
         <template #cell-actions="{ row }">
           <div class="flex items-center justify-end gap-0.5" @click.stop>
             <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
+            <a v-if="mailtoUrl(row)" :href="mailtoUrl(row)" :title="$t('leads.list.email')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-info-soft hover:text-ui-info"><Mail class="w-4 h-4" /></a>
             <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
             <button v-if="can('leads-convert') && !row.client_id" type="button" :title="$t('leads.list.convert')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-accent-soft hover:text-ui-accent" @click="openConvert(row)"><Handshake class="w-4 h-4" /></button>
             <button type="button" :title="$t('leads.list.edit')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink" @click="openEdit(row)"><Edit class="w-4 h-4" /></button>
@@ -277,10 +296,12 @@ function onImported() {
             <div class="flex-1 min-w-0 space-y-1.5">
               <p class="font-medium text-ui-ink">{{ row.name }}</p>
               <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }} · {{ row.phone || "—" }}</p>
+              <p v-if="row.email" class="text-ui-cap text-ui-muted break-all">{{ row.email }}</p>
               <div class="flex flex-wrap items-center gap-2" @click.stop>
-                <UiBadge v-if="!row.has_website" tone="warn" dot>{{ $t("leads.list.noWebsite") }}</UiBadge>
+                <UiBadge v-if="websiteBadge(row)" :tone="websiteBadge(row).tone" dot>{{ websiteBadge(row).label }}</UiBadge>
                 <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
                 <UiButton v-if="whatsappUrl(row)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(row)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
+                <UiButton v-if="mailtoUrl(row)" size="sm" variant="secondary" :icon="Mail" :href="mailtoUrl(row)">{{ $t("leads.list.email") }}</UiButton>
               </div>
             </div>
           </div>
