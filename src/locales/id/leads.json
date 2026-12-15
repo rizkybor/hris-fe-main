@@ -125,7 +125,7 @@
     "started": "Pencarian dimulai. Proses berjalan di background, halaman ini akan update sendiri.",
     "cancel": "Batalkan",
     "cancelConfirm": "Batalkan pencarian yang sedang berjalan?",
-    "notConfigured": "APIFY_TOKEN belum diisi di .env backend. Pencarian belum bisa dijalankan.",
+    "notConfigured": "Token Apify belum diisi. Isi di kartu Akun Apify di bawah.",
     "credit": "Kredit gratis Apify",
     "creditValue": "Sisa ${remaining} dari ${max}",
     "creditUnknown": "Tidak terbaca",
@@ -208,5 +208,27 @@
     "confirm": "Hapus SEMUA {total} leads secara permanen? Status follow-up dan catatan ikut terhapus. Data Klien tidak terpengaruh. Tindakan ini tidak bisa dibatalkan.",
     "done": "{count} leads dihapus",
     "doneHint": "Silakan upload CSV terbaru."
+  },
+  "apify": {
+    "title": "Akun Apify",
+    "subtitle": "Token dipakai untuk menjalankan pencarian leads (kredit gratis bulanan Apify).",
+    "connected": "Terhubung",
+    "notConnected": "Belum ada token",
+    "connectedAs": "akun {username}",
+    "source": {
+      "backoffice": "Disimpan di backoffice",
+      "env": "Dari .env server"
+    },
+    "token": "Token API Apify",
+    "replaceToken": "Ganti token (kosongkan bila tidak diganti)",
+    "tokenPlaceholder": "apify_api_...",
+    "tokenHint": "Dicek ke Apify sebelum disimpan & disimpan terenkripsi.",
+    "maxPlaces": "Tempat per pencarian",
+    "maxPlacesHint": "Lebih kecil = lebih hemat kredit.",
+    "saved": "Pengaturan Apify disimpan",
+    "clear": "Hapus token",
+    "clearConfirm": "Hapus token Apify dari backoffice? Pencarian akan memakai APIFY_TOKEN di .env server (jika ada).",
+    "cleared": "Token dihapus dari backoffice",
+    "whereToGet": "Ambil token di console.apify.com → Settings → API & Integrations"
   }
 }

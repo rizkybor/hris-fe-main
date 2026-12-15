@@ -145,6 +145,21 @@ export const useLeadStore = defineStore("leads", {
       await axiosInstance.delete(`/leads/settings/${kind}/${id}`);
     },
 
+    async fetchApifySettings() {
+      const response = await axiosInstance.get("/leads/settings/apify");
+      return response.data.data;
+    },
+
+    async saveApifySettings(payload) {
+      const response = await axiosInstance.put("/leads/settings/apify", payload);
+      return response.data.data;
+    },
+
+    async clearApifySettings() {
+      const response = await axiosInstance.delete("/leads/settings/apify");
+      return response.data.data;
+    },
+
     async fetchSearchOverview() {
       const response = await axiosInstance.get("/leads/search-runs/overview");
       this.searchOverview = response.data.data;

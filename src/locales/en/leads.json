@@ -125,7 +125,7 @@
     "started": "Search started. It runs in the background and this page updates by itself.",
     "cancel": "Cancel",
     "cancelConfirm": "Cancel the running search?",
-    "notConfigured": "APIFY_TOKEN is not set in the backend .env. Searches cannot run yet.",
+    "notConfigured": "No Apify token yet. Fill it in the Apify account card below.",
     "credit": "Free Apify credit",
     "creditValue": "${remaining} left of ${max}",
     "creditUnknown": "Unavailable",
@@ -208,5 +208,27 @@
     "confirm": "Permanently delete ALL {total} leads? Follow-up status and notes are deleted too. Clients are not affected. This cannot be undone.",
     "done": "{count} leads deleted",
     "doneHint": "You can upload the latest CSV now."
+  },
+  "apify": {
+    "title": "Apify account",
+    "subtitle": "The token used to run lead searches (Apify free monthly credit).",
+    "connected": "Connected",
+    "notConnected": "No token yet",
+    "connectedAs": "account {username}",
+    "source": {
+      "backoffice": "Saved in the backoffice",
+      "env": "From the server .env"
+    },
+    "token": "Apify API token",
+    "replaceToken": "Replace token (leave empty to keep)",
+    "tokenPlaceholder": "apify_api_...",
+    "tokenHint": "Checked with Apify before saving & stored encrypted.",
+    "maxPlaces": "Places per search",
+    "maxPlacesHint": "Smaller = uses less credit.",
+    "saved": "Apify settings saved",
+    "clear": "Remove token",
+    "clearConfirm": "Remove the Apify token from the backoffice? Searches will use APIFY_TOKEN from the server .env (if any).",
+    "cleared": "Token removed from the backoffice",
+    "whereToGet": "Get a token at console.apify.com → Settings → API & Integrations"
   }
 }
