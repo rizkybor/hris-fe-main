@@ -179,7 +179,12 @@
     "submit": "Upload",
     "done": "Import selesai",
     "result": "{new} lead baru, {updated} diperbarui dari {rows} baris",
-    "skipped": "{skipped} baris dilewati (tanpa nama atau link Google Maps)."
+    "skipped": "{skipped} baris dilewati (tanpa nama atau link Google Maps).",
+    "replace": "Hapus semua leads lama sebelum upload",
+    "replaceHint": "Ganti total dengan isi file ini. Status follow-up & catatan lama ikut terhapus; data Klien aman.",
+    "replaceSubmit": "Hapus & upload",
+    "replaceConfirm": "Semua {total} leads yang ada akan dihapus permanen lalu diganti dengan isi file ini. Lanjutkan?",
+    "replaced": "{replaced} leads lama dihapus terlebih dahulu."
   },
   "email": {
     "findSelected": "Cari email",
@@ -196,5 +201,12 @@
       "manual": "diisi manual"
     },
     "limitNote": "Google Maps tidak menyimpan email; email dicari dari website lead, jadi hanya lead yang punya website yang bisa ditemukan otomatis."
+  },
+  "deleteAll": {
+    "button": "Hapus semua",
+    "submit": "Ya, hapus semua",
+    "confirm": "Hapus SEMUA {total} leads secara permanen? Status follow-up dan catatan ikut terhapus. Data Klien tidak terpengaruh. Tindakan ini tidak bisa dibatalkan.",
+    "done": "{count} leads dihapus",
+    "doneHint": "Silakan upload CSV terbaru."
   }
 }
