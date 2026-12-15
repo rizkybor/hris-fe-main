@@ -115,7 +115,8 @@
     "nowHasWebsiteTitle": "Leads yang kini punya website",
     "nowHasWebsiteHint": "Dulu belum punya website. Turunkan prioritas, atau tawarkan redesign/migrasi.",
     "empty": "Belum ada data",
-    "withEmail": "Punya email"
+    "withEmail": "Punya email",
+    "scrollMore": "{total} data · scroll untuk memuat lainnya"
   },
   "search": {
     "title": "Pencarian & Pengaturan",

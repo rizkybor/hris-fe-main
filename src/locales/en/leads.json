@@ -115,7 +115,8 @@
     "nowHasWebsiteTitle": "Leads that now have a website",
     "nowHasWebsiteHint": "Previously without a website. Lower the priority, or offer a redesign/migration.",
     "empty": "No data yet",
-    "withEmail": "With email"
+    "withEmail": "With email",
+    "scrollMore": "{total} items · scroll to load more"
   },
   "search": {
     "title": "Search & Settings",
