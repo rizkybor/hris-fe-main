@@ -6616,6 +6616,11 @@ html {
   background-color: rgb(var(--ui-ink-fill) / 0.9);
 }
 
+.hover\:bg-ui-ok-soft:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(var(--ui-ok-soft) / var(--tw-bg-opacity, 1));
+}
+
 .hover\:bg-ui-scrim\/40:hover {
   background-color: rgb(var(--ui-scrim) / 0.4);
 }
@@ -7404,6 +7409,10 @@ html {
     grid-template-columns: 1fr 1fr auto;
   }
 
+  .sm\:grid-cols-\[1fr_auto\] {
+    grid-template-columns: 1fr auto;
+  }
+
   .sm\:grid-cols-\[28px_minmax\(0\2c 1fr\)_88px_150px_120px_32px\] {
     grid-template-columns: 28px minmax(0,1fr) 88px 150px 120px 32px;
   }
@@ -7951,6 +7960,10 @@ html {
     width: 160px;
   }
 
+  .md\:w-\[170px\] {
+    width: 170px;
+  }
+
   .md\:w-\[180px\] {
     width: 180px;
   }
@@ -7989,6 +8002,14 @@ html {
 
   .md\:w-auto {
     width: auto;
+  }
+
+  .md\:min-w-\[240px\] {
+    min-width: 240px;
+  }
+
+  .md\:max-w-\[340px\] {
+    max-width: 340px;
   }
 
   .md\:max-w-\[360px\] {
@@ -8045,6 +8066,10 @@ html {
 
   .md\:flex-row {
     flex-direction: row;
+  }
+
+  .md\:flex-wrap {
+    flex-wrap: wrap;
   }
 
   .md\:items-start {

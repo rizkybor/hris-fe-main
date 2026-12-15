@@ -1,0 +1,310 @@
+<script setup>
+import { ref, computed, watch, onMounted } from "vue";
+import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
+import { debounce } from "lodash-es";
+import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload } from "lucide-vue-next";
+import { UiPageHeader, UiButton, UiInput, UiSelect, UiTable, UiBadge, UiEmpty, UiPagination, UiStatusSelect } from "@/components/ui";
+import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
+import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
+import LeadBulkEditModal from "@/components/admin/leads/LeadBulkEditModal.vue";
+import LeadConvertModal from "@/components/admin/leads/LeadConvertModal.vue";
+import LeadImportModal from "@/components/admin/leads/LeadImportModal.vue";
+import { leadStatusOptions, whatsappUrl } from "@/components/admin/leads/leadStatus";
+import { useLeadStore } from "@/stores/lead";
+import { useAlertModalStore } from "@/stores/alertModal";
+import { useToastStore } from "@/stores/toast";
+import { useListState } from "@/composables/useListState";
+import { useStaleFetch } from "@/composables/useStaleFetch";
+import { optimistic } from "@/utils/optimistic";
+import { errorMessage } from "@/helpers/errorHelper";
+import { can } from "@/helpers/permissionHelper";
+
+const { t } = useI18n();
+const store = useLeadStore();
+const { leadsData, filterOptions } = storeToRefs(store);
+const alertModal = useAlertModalStore();
+const toast = useToastStore();
+
+const list = useListState("leads", { search: "", status: "", category: "", location: "", has_website: "", new_days: "", page: 1, per_page: 25 });
+const params = computed(() => ({ ...list }));
+
+let listShown = false;
+const { loading, refreshing, refresh } = useStaleFetch(
+  async () => {
+    await store.fetchLeadsPaginated(params.value);
+    listShown = true;
+  },
+  { key: () => ["leads", params.value], hasData: () => listShown || leadsData.value.items.length > 0 }
+);
+
+onMounted(() => store.fetchFilterOptions());
+
+const searchInput = ref(list.search);
+const applySearch = debounce((v) => (list.search = v || ""), 300);
+watch(searchInput, (v) => applySearch(v));
+
+// --- Filters ---------------------------------------------------------------
+const statusOptions = computed(() => leadStatusOptions());
+const statusFilterOptions = computed(() => [{ value: "", label: t("leads.list.allStatuses") }, ...statusOptions.value]);
+const categoryFilterOptions = computed(() => [{ value: "", label: t("leads.list.allCategories") }, ...filterOptions.value.categories.map((c) => ({ value: c, label: c }))]);
+const locationFilterOptions = computed(() => [{ value: "", label: t("leads.list.allLocations") }, ...filterOptions.value.locations.map((l) => ({ value: l, label: l }))]);
+const websiteFilterOptions = computed(() => [
+  { value: "", label: t("leads.list.websiteAny") },
+  { value: "0", label: t("leads.list.websiteNo") },
+  { value: "1", label: t("leads.list.websiteYes") },
+]);
+const newFilterOptions = computed(() => [
+  { value: "", label: t("leads.list.newAny") },
+  { value: "7", label: t("leads.list.new7") },
+  { value: "30", label: t("leads.list.new30") },
+]);
+
+// --- Selection (bulk edit / delete) -----------------------------------------
+const selected = ref(new Set());
+const rows = computed(() => leadsData.value.items);
+const selectedIds = computed(() => [...selected.value]);
+const pageAllSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.id)));
+const pageSomeSelected = computed(() => !pageAllSelected.value && rows.value.some((r) => selected.value.has(r.id)));
+
+function toggle(id) {
+  const next = new Set(selected.value);
+  next.has(id) ? next.delete(id) : next.add(id);
+  selected.value = next;
+}
+function togglePage() {
+  const next = new Set(selected.value);
+  if (pageAllSelected.value) rows.value.forEach((r) => next.delete(r.id));
+  else rows.value.forEach((r) => next.add(r.id));
+  selected.value = next;
+}
+const clearSelection = () => (selected.value = new Set());
+
+// Filters change what is visible: drop a selection the user can no longer see.
+watch(
+  () => [list.search, list.status, list.category, list.location, list.has_website, list.new_days],
+  clearSelection
+);
+
+const columns = computed(() => [
+  { key: "select", label: "", width: 40 },
+  { key: "name", label: t("leads.fields.name") },
+  { key: "phone", label: t("leads.fields.phone") },
+  { key: "reviews", label: t("leads.fields.reviews"), align: "right", width: 100 },
+  { key: "status", label: t("leads.fields.status"), width: 190 },
+  { key: "actions", label: "", align: "right", width: 168 },
+]);
+
+// --- Row actions --------------------------------------------------------------
+const editing = ref(null);
+const drawerOpen = ref(false);
+const converting = ref(null);
+const convertOpen = ref(false);
+
+function openEdit(lead) {
+  editing.value = lead;
+  drawerOpen.value = true;
+}
+function openConvert(lead) {
+  converting.value = lead;
+  drawerOpen.value = false;
+  convertOpen.value = true;
+}
+
+async function changeStatus(lead, status) {
+  if (status === lead.status) return;
+  const previous = lead.status;
+  await optimistic({
+    apply: () => {
+      lead.status = status;
+      return () => (lead.status = previous);
+    },
+    request: () => store.updateLead(lead.id, { status }),
+    success: t("leads.list.statusUpdated"),
+  });
+}
+
+async function removeLead(lead) {
+  const ok = await alertModal.confirm(t("leads.list.deleteConfirm", { name: lead.name }), { type: "danger", confirmText: t("common.actions.delete") });
+  if (!ok) return;
+  try {
+    await store.deleteLead(lead.id);
+    if (selected.value.has(lead.id)) toggle(lead.id);
+    toast.success(t("leads.list.deleted"));
+    afterRemoval();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
+// --- Bulk actions -------------------------------------------------------------
+const bulkOpen = ref(false);
+const bulkSaving = ref(false);
+
+async function bulkEdit(data) {
+  bulkSaving.value = true;
+  try {
+    const count = await store.bulkUpdate(selectedIds.value, data);
+    toast.success(t("leads.bulk.updated", { count }));
+    bulkOpen.value = false;
+    clearSelection();
+    store.fetchFilterOptions();
+    refresh({ force: true });
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    bulkSaving.value = false;
+  }
+}
+
+async function bulkDelete() {
+  const count = selectedIds.value.length;
+  const ok = await alertModal.confirm(t("leads.bulk.deleteConfirm", { count }), { type: "danger", confirmText: t("common.actions.delete") });
+  if (!ok) return;
+  try {
+    const deleted = await store.bulkDelete(selectedIds.value);
+    toast.success(t("leads.bulk.deleted", { count: deleted }));
+    clearSelection();
+    afterRemoval();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
+// The store already dropped the removed rows: step back a page when this
+// one emptied, otherwise refetch to pull the next rows up.
+function afterRemoval() {
+  if (rows.value.length === 0 && list.page > 1) list.page--;
+  else refresh({ force: true });
+}
+
+const onSaved = () => store.fetchFilterOptions();
+
+// --- CSV upload (output of the jcd-leads-finder tool) -------------------------
+const importOpen = ref(false);
+function onImported() {
+  store.fetchFilterOptions();
+  refresh({ force: true });
+}
+</script>
+
+<template>
+  <div class="p-1 sm:p-3 lg:p-5 space-y-5">
+    <UiPageHeader :title="$t('leads.list.title')" :subtitle="$t('leads.list.subtitle')">
+      <template #actions>
+        <div class="flex flex-wrap items-center gap-2">
+          <LeadTabs />
+          <UiButton v-if="can('leads-search')" variant="secondary" :icon="Upload" @click="importOpen = true">{{ $t("leads.import.button") }}</UiButton>
+        </div>
+      </template>
+    </UiPageHeader>
+
+    <section class="bg-ui-surface border border-ui-line rounded-ui-card min-w-0 overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 grid grid-cols-2 md:flex md:flex-wrap md:items-center gap-2 border-b border-ui-line">
+        <UiInput v-model="searchInput" :icon="Search" :placeholder="$t('leads.list.searchPlaceholder')" class="col-span-2 md:flex-1 md:min-w-[240px] md:max-w-[340px]" />
+        <UiSelect v-model="list.status" :options="statusFilterOptions" class="md:w-[170px]" :aria-label="$t('leads.fields.status')" />
+        <UiSelect v-model="list.has_website" :options="websiteFilterOptions" class="md:w-[160px]" :aria-label="$t('leads.fields.website')" />
+        <UiSelect v-model="list.category" :options="categoryFilterOptions" class="md:w-[180px]" :aria-label="$t('leads.fields.category')" />
+        <UiSelect v-model="list.location" :options="locationFilterOptions" class="md:w-[170px]" :aria-label="$t('leads.fields.location')" />
+        <UiSelect v-model="list.new_days" :options="newFilterOptions" class="md:w-[150px]" :aria-label="$t('leads.fields.firstSeen')" />
+      </div>
+
+      <!-- Bulk bar -->
+      <div v-if="can('leads-edit') || can('leads-delete')" class="px-4 sm:px-5 py-2.5 flex flex-wrap items-center gap-3 border-b border-ui-line bg-ui-subtle/40">
+        <label class="inline-flex items-center gap-2 text-ui-small text-ui-muted cursor-pointer select-none">
+          <input type="checkbox" class="w-4 h-4 accent-[rgb(var(--ui-ink))]" :checked="pageAllSelected" :indeterminate.prop="pageSomeSelected" :disabled="!rows.length" @change="togglePage" />
+          {{ $t("leads.bulk.selectPage") }}
+        </label>
+        <template v-if="selectedIds.length">
+          <span class="text-ui-small font-medium text-ui-ink">{{ $t("leads.bulk.selected", { count: selectedIds.length }) }}</span>
+          <div class="flex items-center gap-2 ml-auto">
+            <UiButton v-if="can('leads-edit')" size="sm" variant="secondary" :icon="Pencil" @click="bulkOpen = true">{{ $t("leads.bulk.edit") }}</UiButton>
+            <UiButton v-if="can('leads-delete')" size="sm" variant="danger" :icon="Trash2" @click="bulkDelete">{{ $t("leads.bulk.delete") }}</UiButton>
+            <UiButton size="sm" variant="ghost" :icon="X" @click="clearSelection">{{ $t("leads.bulk.clear") }}</UiButton>
+          </div>
+        </template>
+      </div>
+
+      <UiTable
+        :columns="columns"
+        :rows="rows"
+        :meta="leadsData.meta"
+        :loading="loading"
+        :skeleton-rows="8"
+        :numbered="false"
+        :class="refreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'"
+        clickable
+        @row-click="openEdit"
+      >
+        <template #cell-select="{ row }">
+          <input type="checkbox" class="w-4 h-4 accent-[rgb(var(--ui-ink))]" :checked="selected.has(row.id)" :aria-label="row.name" @click.stop @change="toggle(row.id)" />
+        </template>
+        <template #cell-name="{ row }">
+          <div class="min-w-0">
+            <p class="font-medium text-ui-ink truncate max-w-[360px]">{{ row.name }}</p>
+            <p class="text-ui-cap text-ui-muted truncate max-w-[360px]">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
+            <div class="flex items-center gap-1.5 mt-1">
+              <UiBadge v-if="!row.has_website" tone="warn" dot>{{ $t("leads.list.noWebsite") }}</UiBadge>
+              <UiBadge v-if="row.client" tone="accent"><Handshake class="w-3 h-3 mr-1 inline" />{{ $t("leads.list.converted") }}</UiBadge>
+            </div>
+          </div>
+        </template>
+        <template #cell-phone="{ row }">
+          <span class="text-ui-small tabular-nums">{{ row.phone || "—" }}</span>
+        </template>
+        <template #cell-reviews="{ row }">
+          <span class="inline-flex items-center gap-1 text-ui-small tabular-nums">
+            <Star v-if="row.rating" class="w-3.5 h-3.5 text-ui-warn" />{{ row.rating || "—" }}
+            <span class="text-ui-muted">({{ row.review_count }})</span>
+          </span>
+        </template>
+        <template #cell-status="{ row }">
+          <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
+          <UiBadge v-else>{{ $t(`leads.status.${row.status}`) }}</UiBadge>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="flex items-center justify-end gap-0.5" @click.stop>
+            <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
+            <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
+            <button v-if="can('leads-convert') && !row.client_id" type="button" :title="$t('leads.list.convert')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-accent-soft hover:text-ui-accent" @click="openConvert(row)"><Handshake class="w-4 h-4" /></button>
+            <button type="button" :title="$t('leads.list.edit')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink" @click="openEdit(row)"><Edit class="w-4 h-4" /></button>
+            <button v-if="can('leads-delete')" type="button" :title="$t('leads.list.delete')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="removeLead(row)"><Trash2 class="w-4 h-4" /></button>
+          </div>
+        </template>
+        <template #mobile="{ row }">
+          <div class="flex items-start gap-3" @click="openEdit(row)">
+            <input v-if="can('leads-edit') || can('leads-delete')" type="checkbox" class="w-4 h-4 mt-1 accent-[rgb(var(--ui-ink))]" :checked="selected.has(row.id)" @click.stop @change="toggle(row.id)" />
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <p class="font-medium text-ui-ink">{{ row.name }}</p>
+              <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }} · {{ row.phone || "—" }}</p>
+              <div class="flex flex-wrap items-center gap-2" @click.stop>
+                <UiBadge v-if="!row.has_website" tone="warn" dot>{{ $t("leads.list.noWebsite") }}</UiBadge>
+                <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
+                <UiButton v-if="whatsappUrl(row)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(row)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
+              </div>
+            </div>
+          </div>
+        </template>
+        <template #empty>
+          <UiEmpty :icon="SearchX" :title="$t('leads.list.empty')" :message="$t('leads.list.emptyHint')" compact />
+        </template>
+      </UiTable>
+
+      <div class="border-t border-ui-line px-4 sm:px-5 py-3">
+        <UiPagination :meta="leadsData.meta" :item-label="$t('leads.list.itemLabel')" :disabled="loading || refreshing" @change="(p) => (list.page = p)" />
+      </div>
+    </section>
+
+    <LeadEditDrawer v-model:open="drawerOpen" :lead="editing" @saved="onSaved" @convert="openConvert" />
+    <LeadConvertModal v-model:open="convertOpen" :lead="converting" />
+    <LeadImportModal v-model:open="importOpen" @imported="onImported" />
+    <LeadBulkEditModal
+      v-model:open="bulkOpen"
+      :count="selectedIds.length"
+      :saving="bulkSaving"
+      :categories="filterOptions.categories"
+      :locations="filterOptions.locations"
+      @submit="bulkEdit"
+    />
+  </div>
+</template>

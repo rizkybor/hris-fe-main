@@ -1,0 +1,156 @@
+import { defineStore } from "pinia";
+import { axiosInstance } from "@/plugins/axios";
+import { handleError } from "@/helpers/errorHelper";
+
+let listReq = 0; // latest fetchLeadsPaginated call
+
+// Leads Finder: business prospects from Google Maps (via Apify) that sales
+// follow up and can convert into a Client.
+export const useLeadStore = defineStore("leads", {
+  state: () => ({
+    leadsData: {
+      items: [],
+      meta: { current_page: 1, per_page: 25, total: 0, last_page: 1 },
+    },
+    filterOptions: { statuses: [], categories: [], locations: [] },
+    report: null,
+    settings: { categories: [], locations: [] },
+    searchOverview: null,
+    searchRuns: [],
+    loading: false,
+    error: null,
+    success: null,
+  }),
+
+  actions: {
+    async fetchLeadsPaginated(params) {
+      this.loading = true;
+      const req = ++listReq;
+      try {
+        const response = await axiosInstance.get("/leads/all/paginated", {
+          params: {
+            row_per_page: params.per_page || 25,
+            page: params.page || 1,
+            search: params.search || undefined,
+            status: params.status || undefined,
+            category: params.category || undefined,
+            location: params.location || undefined,
+            has_website: params.has_website === "" ? undefined : params.has_website,
+            new_days: params.new_days || undefined,
+          },
+        });
+        if (req !== listReq) return;
+        this.leadsData.items = response.data.data.data;
+        this.leadsData.meta = response.data.data.meta;
+      } catch (error) {
+        this.error = handleError(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async fetchFilterOptions() {
+      try {
+        const response = await axiosInstance.get("/leads/filter-options");
+        this.filterOptions = response.data.data;
+      } catch (error) {
+        this.error = handleError(error);
+      }
+    },
+
+    // Edits throw (instead of swallowing into this.error) so callers can use
+    // optimistic() / show the server message.
+    async updateLead(id, data) {
+      const response = await axiosInstance.put(`/leads/${id}`, data);
+      const lead = response.data.data;
+      const i = this.leadsData.items.findIndex((l) => l.id === lead.id);
+      if (i !== -1) this.leadsData.items[i] = lead;
+      return lead;
+    },
+
+    async deleteLead(id) {
+      await axiosInstance.delete(`/leads/${id}`);
+      this.leadsData.items = this.leadsData.items.filter((l) => l.id !== id);
+      this.leadsData.meta.total = Math.max(0, this.leadsData.meta.total - 1);
+    },
+
+    async bulkUpdate(ids, data) {
+      const response = await axiosInstance.post("/leads/bulk-update", { ids, data });
+      return response.data.data.updated;
+    },
+
+    async bulkDelete(ids) {
+      const response = await axiosInstance.post("/leads/bulk-delete", { ids });
+      const removed = new Set(ids);
+      this.leadsData.items = this.leadsData.items.filter((l) => !removed.has(l.id));
+      this.leadsData.meta.total = Math.max(0, this.leadsData.meta.total - response.data.data.deleted);
+      return response.data.data.deleted;
+    },
+
+    async importCsv(file) {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await axiosInstance.post("/leads/import-csv", body, { headers: { "Content-Type": "multipart/form-data" } });
+      return response.data.data; // { rows, new, updated, skipped }
+    },
+
+    async convertToClient(id, payload) {
+      const response = await axiosInstance.post(`/leads/${id}/convert-to-client`, payload);
+      const lead = response.data.data;
+      const i = this.leadsData.items.findIndex((l) => l.id === lead.id);
+      if (i !== -1) this.leadsData.items[i] = lead;
+      return lead;
+    },
+
+    async fetchReport(days = 7) {
+      this.loading = true;
+      try {
+        const response = await axiosInstance.get("/leads/report", { params: { days } });
+        this.report = response.data.data;
+      } catch (error) {
+        this.error = handleError(error);
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async fetchSettings() {
+      const response = await axiosInstance.get("/leads/settings");
+      this.settings = response.data.data;
+      return this.settings;
+    },
+
+    async saveTarget(kind, item) {
+      // kind: "categories" | "locations"
+      const url = `/leads/settings/${kind}`;
+      const response = item.id ? await axiosInstance.put(`${url}/${item.id}`, item) : await axiosInstance.post(url, item);
+      return response.data.data;
+    },
+
+    async deleteTarget(kind, id) {
+      await axiosInstance.delete(`/leads/settings/${kind}/${id}`);
+    },
+
+    async fetchSearchOverview() {
+      const response = await axiosInstance.get("/leads/search-runs/overview");
+      this.searchOverview = response.data.data;
+      return this.searchOverview;
+    },
+
+    async fetchSearchRuns() {
+      const response = await axiosInstance.get("/leads/search-runs");
+      this.searchRuns = response.data.data;
+      return this.searchRuns;
+    },
+
+    async startSearch(payload = {}) {
+      const response = await axiosInstance.post("/leads/search-runs", payload);
+      return response.data.data;
+    },
+
+    async cancelSearch(id) {
+      const response = await axiosInstance.post(`/leads/search-runs/${id}/cancel`);
+      return response.data.data;
+    },
+  },
+});
