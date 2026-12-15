@@ -1,0 +1,267 @@
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
+import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info } from "lucide-vue-next";
+import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch } from "@/components/ui";
+import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
+import { useLeadStore } from "@/stores/lead";
+import { useAlertModalStore } from "@/stores/alertModal";
+import { useToastStore } from "@/stores/toast";
+import { usePolling } from "@/composables/usePolling";
+import { errorMessage } from "@/helpers/errorHelper";
+import { can } from "@/helpers/permissionHelper";
+
+const { t } = useI18n();
+const store = useLeadStore();
+const alertModal = useAlertModalStore();
+const toast = useToastStore();
+
+// Apify Google Maps Scraper price per scraped place (USD); used only for the
+// "will it fit in the free credit" estimate shown before running.
+const PRICE_PER_PLACE_USD = 0.004;
+
+const overview = ref(null);
+const runs = ref([]);
+const loadingOverview = ref(true);
+const starting = ref(false);
+
+async function loadOverview() {
+  try {
+    overview.value = await store.fetchSearchOverview();
+    runs.value = await store.fetchSearchRuns();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    loadingOverview.value = false;
+  }
+}
+
+// Poll only while a run is in progress (cheap request, 5s is plenty).
+usePolling(() => activeRun.value && loadOverview(), 5000);
+
+const activeRun = computed(() => overview.value?.active_run || null);
+const credit = computed(() => overview.value?.credit || null);
+const estimatedCost = computed(() => (overview.value ? overview.value.max_places_total * PRICE_PER_PLACE_USD : 0));
+const overBudget = computed(() => credit.value && estimatedCost.value > credit.value.remaining);
+const canRun = computed(() => can("leads-search") && overview.value?.configured && !activeRun.value && overview.value?.queries_total > 0);
+
+const money = (v) => Number(v || 0).toFixed(2);
+
+async function startSearch() {
+  const ok = await alertModal.confirm(
+    t("leads.search.runConfirm", { queries: overview.value.queries_total, places: overview.value.max_places_total }),
+    { confirmText: t("leads.search.run") }
+  );
+  if (!ok) return;
+  starting.value = true;
+  try {
+    await store.startSearch();
+    toast.success(t("leads.search.started"));
+    await loadOverview();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    starting.value = false;
+  }
+}
+
+async function cancelSearch() {
+  const ok = await alertModal.confirm(t("leads.search.cancelConfirm"), { type: "danger", confirmText: t("leads.search.cancel") });
+  if (!ok) return;
+  try {
+    await store.cancelSearch(activeRun.value.id);
+    await loadOverview();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
+const RUN_TONES = { queued: "neutral", running: "info", succeeded: "ok", stopped: "warn", failed: "bad" };
+const runColumns = computed(() => [
+  { key: "created_at", label: t("leads.search.columns.date"), width: 150 },
+  { key: "status", label: t("leads.search.columns.status"), width: 110 },
+  { key: "progress", label: t("leads.search.columns.progress"), align: "right", width: 100 },
+  { key: "places_found", label: t("leads.search.columns.found"), align: "right", width: 90 },
+  { key: "leads_new", label: t("leads.search.columns.new"), align: "right", width: 80 },
+  { key: "by", label: t("leads.search.columns.by"), width: 140 },
+  { key: "message", label: t("leads.search.columns.message") },
+]);
+const fmtDate = (v) => (v ? new Date(v).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) : "—");
+
+// --- Settings: categories & locations --------------------------------------------
+const settings = ref({ categories: [], locations: [] });
+const drafts = ref({ categories: { keyword: "", label: "" }, locations: { name: "" } });
+const savingTarget = ref(null);
+const canSetting = computed(() => can("leads-setting"));
+
+// Last saved values, so a blur without changes doesn't save (and toast).
+let saved = {};
+
+async function loadSettings() {
+  try {
+    settings.value = await store.fetchSettings();
+    saved = JSON.parse(JSON.stringify(settings.value));
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
+async function saveTarget(kind, item) {
+  savingTarget.value = `${kind}-${item.id || "new"}`;
+  try {
+    await store.saveTarget(kind, item);
+    toast.success(t("leads.settings.saved"));
+    if (!item.id) drafts.value[kind] = kind === "categories" ? { keyword: "", label: "" } : { name: "" };
+    await Promise.all([loadSettings(), loadOverview()]);
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    savingTarget.value = null;
+  }
+}
+
+function saveField(kind, row, field) {
+  const before = saved[kind]?.find((r) => r.id === row.id)?.[field];
+  const value = String(row[field] ?? "").trim();
+  if (!value || value === before) {
+    if (!value) row[field] = before; // empty is not allowed: restore
+    return;
+  }
+  saveTarget(kind, { id: row.id, [field]: value });
+}
+
+async function toggleTarget(kind, item, value) {
+  await saveTarget(kind, { id: item.id, is_active: value });
+}
+
+async function deleteTarget(kind, item) {
+  const ok = await alertModal.confirm(t("leads.settings.deleteConfirm", { name: item.label || item.name }), { type: "danger", confirmText: t("common.actions.delete") });
+  if (!ok) return;
+  try {
+    await store.deleteTarget(kind, item.id);
+    toast.success(t("leads.settings.deleted"));
+    await Promise.all([loadSettings(), loadOverview()]);
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  }
+}
+
+const categoryColumns = computed(() => [
+  { key: "label", label: t("leads.settings.label") },
+  { key: "keyword", label: t("leads.settings.keyword") },
+  { key: "is_active", label: t("leads.settings.active"), width: 80 },
+  { key: "actions", label: "", align: "right", width: 56 },
+]);
+const locationColumns = computed(() => [
+  { key: "name", label: t("leads.settings.name") },
+  { key: "is_active", label: t("leads.settings.active"), width: 80 },
+  { key: "actions", label: "", align: "right", width: 56 },
+]);
+
+onMounted(() => Promise.all([loadOverview(), loadSettings()]));
+</script>
+
+<template>
+  <div class="p-1 sm:p-3 lg:p-5 space-y-5">
+    <UiPageHeader :title="$t('leads.search.title')" :subtitle="$t('leads.search.subtitle')">
+      <template #actions><LeadTabs /></template>
+    </UiPageHeader>
+
+    <UiAlert v-if="overview && !overview.configured" tone="bad">{{ $t("leads.search.notConfigured") }}</UiAlert>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <UiStat
+        :label="$t('leads.search.credit')"
+        :icon="Wallet"
+        :loading="loadingOverview"
+        :value="credit ? `$${money(credit.remaining)}` : $t('leads.search.creditUnknown')"
+        :hint="credit ? $t('leads.search.creditValue', { remaining: money(credit.remaining), max: money(credit.max) }) : ''"
+        :tone="credit && credit.remaining < 0.5 ? 'warn' : ''"
+      />
+      <UiStat
+        :label="$t('leads.search.plan')"
+        :icon="ListChecks"
+        :loading="loadingOverview"
+        :value="overview?.queries_total ?? 0"
+        :hint="overview ? $t('leads.search.planValue', { categories: overview.active_categories, locations: overview.active_locations, queries: overview.queries_total }) : ''"
+      />
+      <UiCard class="flex flex-col justify-center">
+        <p class="text-ui-cap text-ui-muted mb-2">{{ overview ? $t("leads.search.planPlaces", { places: overview.max_places_total, perSearch: overview.max_places_per_search }) : "" }}</p>
+        <UiButton v-if="!activeRun" block :icon="Play" :loading="starting" :disabled="!canRun" @click="startSearch">{{ $t("leads.search.run") }}</UiButton>
+        <UiButton v-else-if="can('leads-search')" block variant="danger" :icon="Square" @click="cancelSearch">{{ $t("leads.search.cancel") }}</UiButton>
+      </UiCard>
+    </div>
+
+    <UiAlert v-if="overBudget && !activeRun" tone="warn">{{ $t("leads.search.creditWarning", { cost: money(estimatedCost) }) }}</UiAlert>
+
+    <UiCard v-if="activeRun" :title="$t('leads.search.running')">
+      <div class="space-y-2">
+        <div class="h-2 rounded-full bg-ui-subtle overflow-hidden">
+          <div class="h-full bg-ui-accent transition-all" :style="{ width: `${(activeRun.queries_done / Math.max(1, activeRun.queries_total)) * 100}%` }"></div>
+        </div>
+        <p class="text-ui-small text-ui-muted">
+          {{ $t("leads.search.progress", { done: activeRun.queries_done, total: activeRun.queries_total, found: activeRun.places_found, new: activeRun.leads_new }) }}
+        </p>
+        <p v-if="activeRun.status === 'queued'" class="text-ui-cap text-ui-faint flex gap-1.5"><Info class="w-3.5 h-3.5 shrink-0 mt-0.5" />{{ $t("leads.search.workerHint") }}</p>
+      </div>
+    </UiCard>
+
+    <UiCard :title="$t('leads.search.history')" :padded="false">
+      <UiTable :columns="runColumns" :rows="runs" :loading="loadingOverview" :skeleton-rows="3" :numbered="false">
+        <template #cell-created_at="{ row }"><span class="text-ui-small tabular-nums">{{ fmtDate(row.created_at) }}</span></template>
+        <template #cell-status="{ row }"><UiBadge :tone="RUN_TONES[row.status]" dot>{{ $t(`leads.search.runStatus.${row.status}`) }}</UiBadge></template>
+        <template #cell-progress="{ row }"><span class="tabular-nums text-ui-small">{{ row.queries_done }}/{{ row.queries_total }}</span></template>
+        <template #cell-by="{ row }"><span class="text-ui-small">{{ row.starter?.name || "—" }}</span></template>
+        <template #cell-message="{ row }"><span class="text-ui-small text-ui-muted">{{ row.message || "—" }}</span></template>
+        <template #empty><UiEmpty :title="$t('leads.search.noHistory')" compact /></template>
+      </UiTable>
+    </UiCard>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Categories -->
+      <UiCard :title="$t('leads.settings.categories')" :subtitle="$t('leads.settings.categoriesHint')" :padded="false">
+        <form v-if="canSetting" class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 border-b border-ui-line" @submit.prevent="saveTarget('categories', drafts.categories)">
+          <UiInput v-model="drafts.categories.keyword" :placeholder="$t('leads.settings.keyword')" required />
+          <UiInput v-model="drafts.categories.label" :placeholder="$t('leads.settings.label')" required />
+          <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'categories-new'">{{ $t("leads.settings.add") }}</UiButton>
+        </form>
+        <UiTable :columns="categoryColumns" :rows="settings.categories" :numbered="false">
+          <template #cell-label="{ row }">
+            <UiInput v-if="canSetting" v-model="row.label" class="min-w-[140px]" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'label')" />
+            <span v-else>{{ row.label }}</span>
+          </template>
+          <template #cell-keyword="{ row }">
+            <UiInput v-if="canSetting" v-model="row.keyword" class="min-w-[160px]" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'keyword')" />
+            <span v-else class="text-ui-muted">{{ row.keyword }}</span>
+          </template>
+          <template #cell-is_active="{ row }">
+            <UiSwitch :model-value="row.is_active" :disabled="!canSetting" :aria-label="$t('leads.settings.active')" @update:model-value="(v) => toggleTarget('categories', row, v)" />
+          </template>
+          <template #cell-actions="{ row }">
+            <button v-if="canSetting" type="button" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('categories', row)"><Trash2 class="w-4 h-4" /></button>
+          </template>
+        </UiTable>
+      </UiCard>
+
+      <!-- Locations -->
+      <UiCard :title="$t('leads.settings.locations')" :subtitle="$t('leads.settings.locationsHint')" :padded="false">
+        <form v-if="canSetting" class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 border-b border-ui-line" @submit.prevent="saveTarget('locations', drafts.locations)">
+          <UiInput v-model="drafts.locations.name" :placeholder="$t('leads.settings.name')" required />
+          <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'locations-new'">{{ $t("leads.settings.add") }}</UiButton>
+        </form>
+        <UiTable :columns="locationColumns" :rows="settings.locations" :numbered="false">
+          <template #cell-name="{ row }">
+            <UiInput v-if="canSetting" v-model="row.name" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('locations', row, 'name')" />
+            <span v-else>{{ row.name }}</span>
+          </template>
+          <template #cell-is_active="{ row }">
+            <UiSwitch :model-value="row.is_active" :disabled="!canSetting" :aria-label="$t('leads.settings.active')" @update:model-value="(v) => toggleTarget('locations', row, v)" />
+          </template>
+          <template #cell-actions="{ row }">
+            <button v-if="canSetting" type="button" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('locations', row)"><Trash2 class="w-4 h-4" /></button>
+          </template>
+        </UiTable>
+      </UiCard>
+    </div>
+  </div>
+</template>

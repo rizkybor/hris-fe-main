@@ -190,6 +190,18 @@ const titles = {
     title: "Edit Client",
     subtitle: "Update client information",
   },
+  "admin.leads.dashboard": {
+    title: "Leads Finder",
+    subtitle: "Business prospects from Google Maps to follow up",
+  },
+  "admin.leads.report": {
+    title: "Leads Report",
+    subtitle: "New leads, follow-up progress and trends",
+  },
+  "admin.leads.search": {
+    title: "Leads Search",
+    subtitle: "Run a new search and manage categories & areas",
+  },
   "admin.screening.dashboard": {
     title: "Client Screening",
     subtitle: "Client needs questionnaires and the services to offer",
@@ -495,7 +507,7 @@ const SECTION_RULES = [
   ["settings", ["admin.settings"]],
   ["general", ["employee.attendance.clock", "employee.attendance.my-attendances", "employee.payslips"]],
   ["myWorkspace", ["employee.profile", "employee.team", "employee.tasks", "admin.staff-tasks", "admin.screening", "admin.projects", "admin.subscriptions", "admin.maintenance", "admin.server-storage", "admin.attendances", "admin.leave-requests"]],
-  ["administration", ["admin.employee", "admin.team", "admin.clients", "admin.documents", "admin.purchase-orders", "admin.invoices", "admin.payment-receipts", "admin.letters", "admin.certificates", "admin.official-memos", "admin.meeting-notes", "admin.proposals", "admin.orgchart"]],
+  ["administration", ["admin.employee", "admin.team", "admin.clients", "admin.leads", "admin.documents", "admin.purchase-orders", "admin.invoices", "admin.payment-receipts", "admin.letters", "admin.certificates", "admin.official-memos", "admin.meeting-notes", "admin.proposals", "admin.orgchart"]],
   ["finance", ["admin.company-finance", "admin.company-cash-book", "admin.payroll", "admin.report"]],
   ["tools", ["admin.project-calculator", "admin.flowchart"]],
   ["company", ["admin.company-about", "admin.assets", "admin.files-company", "admin.account-password", "admin.announcements"]],

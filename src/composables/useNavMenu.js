@@ -35,6 +35,7 @@ import {
   RefreshCw,
   Wrench,
   ClipboardList,
+  Target,
 } from "lucide-vue-next";
 import { can, canOneOf } from "@/helpers/permissionHelper";
 import { useLicenseManagerStore } from "@/stores/licenseManager";
@@ -62,6 +63,7 @@ export function useNavMenu() {
       "employee-menu",
       "team-menu",
       "clients-menu",
+      "leads-menu",
       "purchase-order-menu",
       "invoice-menu",
       "payment-receipt-menu",
@@ -147,6 +149,7 @@ export function useNavMenu() {
         { label: t("nav.menu.employees"), icon: UsersIcon, to: { name: "admin.employees" }, show: can("employee-menu"), active: startsWith("admin.employee") },
         { label: t("nav.menu.teams"), icon: UsersRound, to: { name: "admin.teams" }, show: can("team-menu"), active: startsWith("admin.team") },
         { label: t("nav.menu.clients"), icon: Handshake, to: { name: "admin.clients.dashboard" }, show: can("clients-menu"), active: startsWith("admin.clients") },
+        { label: t("nav.menu.leads"), icon: Target, to: { name: "admin.leads.dashboard" }, show: can("leads-menu"), active: startsWith("admin.leads") },
         {
           label: t("nav.menu.documents"),
           icon: FileStack,
