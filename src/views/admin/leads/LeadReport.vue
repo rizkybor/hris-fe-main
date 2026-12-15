@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, defineAsyncComponent } from "vue";
+import { ref, computed, watch, reactive, defineAsyncComponent } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink, Mail } from "lucide-vue-next";
@@ -8,6 +8,7 @@ import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import { leadStatusTone, whatsappUrl } from "@/components/admin/leads/leadStatus";
 import { useLeadStore } from "@/stores/lead";
 import { uiColor, uiChartBase } from "@/utils/uiColor";
+import { useScrollLoad } from "@/composables/useScrollLoad";
 
 const VueApexCharts = defineAsyncComponent(() => import("vue3-apexcharts"));
 
@@ -65,6 +66,20 @@ const maxOf = (rows) => Math.max(1, ...rows.map((r) => r.total));
 const byCategory = computed(() => report.value?.new_by_category || []);
 const byLocation = computed(() => report.value?.new_by_location || []);
 
+// Long lists show ~7 rows at a time; scrolling loads the next 7.
+const STEP = 7;
+const breakdowns = computed(() => [
+  { title: t("leads.report.byCategory"), rows: byCategory.value, load: categoryLoad },
+  { title: t("leads.report.byLocation"), rows: byLocation.value, load: locationLoad },
+]);
+const categoryLoad = reactive(useScrollLoad(byCategory, { step: STEP }));
+const locationLoad = reactive(useScrollLoad(byLocation, { step: STEP }));
+const priorityLoad = reactive(useScrollLoad(computed(() => report.value?.priority || []), { step: STEP }));
+const websiteLoad = reactive(useScrollLoad(computed(() => report.value?.now_has_website || []), { step: STEP }));
+// Table scroll box: ~7 rows high, header stays on top.
+// Phones get the card list (the <ul>), scrolled the same way.
+const scrollTable = "[&>div]:max-h-[434px] [&>div]:overflow-y-auto [&>ul]:max-h-[460px] [&>ul]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10";
+
 const priorityColumns = computed(() => [
   { key: "name", label: t("leads.fields.name") },
   { key: "phone", label: t("leads.fields.phone") },
@@ -107,19 +122,20 @@ const websiteColumns = computed(() => [
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <UiCard v-for="block in [{ title: $t('leads.report.byCategory'), rows: byCategory }, { title: $t('leads.report.byLocation'), rows: byLocation }]" :key="block.title" :title="block.title">
-        <ul v-if="block.rows.length" class="space-y-2.5">
-          <li v-for="r in block.rows" :key="r.label" class="text-ui-small">
+      <UiCard v-for="block in breakdowns" :key="block.title" :title="block.title">
+        <ul v-if="block.rows.length" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-2 -mr-2" @scroll="block.load.onScroll">
+          <li v-for="r in block.load.items" :key="r.label" class="text-ui-small">
             <div class="flex justify-between gap-3 mb-1"><span class="truncate text-ui-ink">{{ r.label }}</span><span class="tabular-nums text-ui-muted">{{ r.total }}</span></div>
             <div class="h-1.5 rounded-full bg-ui-subtle overflow-hidden"><div class="h-full rounded-full bg-ui-accent" :style="{ width: `${(r.total / maxOf(block.rows)) * 100}%` }"></div></div>
           </li>
         </ul>
         <UiEmpty v-else-if="report" :title="$t('leads.report.empty')" compact />
+        <p v-if="block.load.total > STEP" class="text-ui-cap text-ui-faint mt-3">{{ $t("leads.report.scrollMore", { total: block.load.total }) }}</p>
       </UiCard>
     </div>
 
     <UiCard :title="$t('leads.report.priority')" :subtitle="$t('leads.report.priorityHint')" :padded="false">
-      <UiTable :columns="priorityColumns" :rows="report?.priority || []" :loading="loading && !report" :skeleton-rows="5">
+      <UiTable :columns="priorityColumns" :rows="priorityLoad.items" :loading="loading && !report" :skeleton-rows="5" :class="scrollTable" @scroll.capture="priorityLoad.onScroll">
         <template #cell-name="{ row }">
           <p class="font-medium text-ui-ink">{{ row.name }}</p>
           <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
@@ -131,16 +147,42 @@ const websiteColumns = computed(() => [
             <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
           </div>
         </template>
+        <template #mobile="{ row, number }">
+          <div class="flex items-start gap-3 px-4 py-3">
+            <span class="w-5 shrink-0 pt-0.5 text-ui-cap text-ui-faint tabular-nums">{{ number }}</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-ui-ink break-words">{{ row.name }}</p>
+              <p class="text-ui-cap text-ui-muted break-words">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
+              <p class="text-ui-cap text-ui-text mt-0.5 tabular-nums">{{ row.phone || "—" }} · {{ $t("leads.report.reviewCount", { count: row.review_count ?? 0 }) }}</p>
+            </div>
+            <div class="flex shrink-0 gap-0.5">
+              <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
+              <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
+            </div>
+          </div>
+        </template>
         <template #empty><UiEmpty :title="$t('leads.report.empty')" compact /></template>
       </UiTable>
+      <p v-if="priorityLoad.total > STEP" class="px-4 sm:px-5 py-2.5 border-t border-ui-line text-ui-cap text-ui-faint">{{ $t("leads.report.scrollMore", { total: priorityLoad.total }) }}</p>
     </UiCard>
 
     <UiCard :title="$t('leads.report.nowHasWebsiteTitle')" :subtitle="$t('leads.report.nowHasWebsiteHint')" :padded="false">
-      <UiTable :columns="websiteColumns" :rows="report?.now_has_website || []" :loading="loading && !report" :skeleton-rows="3">
+      <UiTable :columns="websiteColumns" :rows="websiteLoad.items" :loading="loading && !report" :skeleton-rows="3" :class="scrollTable" @scroll.capture="websiteLoad.onScroll">
         <template #cell-website="{ row }"><a :href="row.website" target="_blank" rel="noopener" class="text-ui-small text-ui-accent hover:underline break-all">{{ row.website }}</a></template>
         <template #cell-status="{ row }"><UiBadge :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge></template>
+        <template #mobile="{ row, number }">
+          <div class="flex items-start gap-3 px-4 py-3">
+            <span class="w-5 shrink-0 pt-0.5 text-ui-cap text-ui-faint tabular-nums">{{ number }}</span>
+            <div class="flex-1 min-w-0 space-y-1">
+              <p class="font-medium text-ui-ink break-words">{{ row.name }}</p>
+              <a :href="row.website" target="_blank" rel="noopener" class="block text-ui-cap text-ui-accent hover:underline truncate">{{ row.website }}</a>
+              <UiBadge :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge>
+            </div>
+          </div>
+        </template>
         <template #empty><UiEmpty :title="$t('leads.report.empty')" compact /></template>
       </UiTable>
+      <p v-if="websiteLoad.total > STEP" class="px-4 sm:px-5 py-2.5 border-t border-ui-line text-ui-cap text-ui-faint">{{ $t("leads.report.scrollMore", { total: websiteLoad.total }) }}</p>
     </UiCard>
   </div>
 </template>
