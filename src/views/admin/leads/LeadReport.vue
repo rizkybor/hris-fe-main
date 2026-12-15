@@ -86,7 +86,7 @@ const websiteColumns = computed(() => [
 
     <div class="flex justify-end"><UiChips v-model="days" :options="periodOptions" size="sm" /></div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
       <UiStat :label="$t('leads.report.total')" :value="s.total ?? 0" :icon="Users" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.noWebsite')" :value="s.no_website ?? 0" :icon="GlobeLock" tone="warn" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.new')" :value="s.new ?? 0" :icon="Sparkles" :loading="loading && !report" />
@@ -110,7 +110,7 @@ const websiteColumns = computed(() => [
       <UiCard v-for="block in [{ title: $t('leads.report.byCategory'), rows: byCategory }, { title: $t('leads.report.byLocation'), rows: byLocation }]" :key="block.title" :title="block.title">
         <ul v-if="block.rows.length" class="space-y-2.5">
           <li v-for="r in block.rows" :key="r.label" class="text-ui-small">
-            <div class="flex justify-between gap-3 mb-1"><span class="truncate">{{ r.label }}</span><span class="tabular-nums text-ui-muted">{{ r.total }}</span></div>
+            <div class="flex justify-between gap-3 mb-1"><span class="truncate text-ui-ink">{{ r.label }}</span><span class="tabular-nums text-ui-muted">{{ r.total }}</span></div>
             <div class="h-1.5 rounded-full bg-ui-subtle overflow-hidden"><div class="h-full rounded-full bg-ui-accent" :style="{ width: `${(r.total / maxOf(block.rows)) * 100}%` }"></div></div>
           </li>
         </ul>
@@ -124,7 +124,7 @@ const websiteColumns = computed(() => [
           <p class="font-medium text-ui-ink">{{ row.name }}</p>
           <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
         </template>
-        <template #cell-phone="{ row }"><span class="tabular-nums text-ui-small">{{ row.phone || "—" }}</span></template>
+        <template #cell-phone="{ row }"><span class="tabular-nums text-ui-small text-ui-text">{{ row.phone || "—" }}</span></template>
         <template #cell-actions="{ row }">
           <div class="flex justify-end gap-0.5">
             <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
@@ -137,7 +137,7 @@ const websiteColumns = computed(() => [
 
     <UiCard :title="$t('leads.report.nowHasWebsiteTitle')" :subtitle="$t('leads.report.nowHasWebsiteHint')" :padded="false">
       <UiTable :columns="websiteColumns" :rows="report?.now_has_website || []" :loading="loading && !report" :skeleton-rows="3">
-        <template #cell-website="{ row }"><a :href="row.website" target="_blank" rel="noopener" class="text-ui-small hover:underline break-all">{{ row.website }}</a></template>
+        <template #cell-website="{ row }"><a :href="row.website" target="_blank" rel="noopener" class="text-ui-small text-ui-accent hover:underline break-all">{{ row.website }}</a></template>
         <template #cell-status="{ row }"><UiBadge :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge></template>
         <template #empty><UiEmpty :title="$t('leads.report.empty')" compact /></template>
       </UiTable>

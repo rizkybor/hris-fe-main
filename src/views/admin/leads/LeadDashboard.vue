@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash-es";
-import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Mail, MailSearch, Trash } from "lucide-vue-next";
+import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Download, Mail, MailSearch, Trash } from "lucide-vue-next";
 import { UiPageHeader, UiButton, UiInput, UiSelect, UiTable, UiBadge, UiEmpty, UiPagination, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
@@ -99,6 +99,19 @@ const columns = computed(() => [
   { key: "status", label: t("leads.fields.status"), width: 190 },
   { key: "actions", label: "", align: "right", width: 200 },
 ]);
+
+// --- Export ---------------------------------------------------------------------
+const exporting = ref(false);
+async function exportLeads(ids = []) {
+  exporting.value = true;
+  try {
+    await store.exportLeads(params.value, ids);
+  } catch (err) {
+    toast.error(t("leads.export.failed"), errorMessage(err, ""));
+  } finally {
+    exporting.value = false;
+  }
+}
 
 // --- Row actions --------------------------------------------------------------
 const editing = ref(null);
@@ -231,6 +244,7 @@ function onImported() {
         <div class="flex flex-wrap items-center gap-2">
           <LeadTabs />
           <UiButton v-if="can('leads-search')" variant="secondary" :icon="Upload" @click="importOpen = true">{{ $t("leads.import.button") }}</UiButton>
+          <UiButton variant="secondary" :icon="Download" :loading="exporting" :disabled="!leadsData.meta.total" :title="$t('leads.export.hint')" @click="exportLeads()">{{ $t("leads.export.button") }}</UiButton>
           <UiButton v-if="can('leads-delete') && leadsData.meta.total > 0" variant="ghost" :icon="Trash" :loading="deletingAll" class="text-ui-bad hover:bg-ui-bad-soft" @click="deleteAllLeads">{{ $t("leads.deleteAll.button") }}</UiButton>
         </div>
       </template>
@@ -258,6 +272,7 @@ function onImported() {
           <div class="flex items-center gap-2 ml-auto">
             <UiButton v-if="can('leads-edit')" size="sm" variant="secondary" :icon="Pencil" @click="bulkOpen = true">{{ $t("leads.bulk.edit") }}</UiButton>
             <UiButton v-if="can('leads-search')" size="sm" variant="secondary" :icon="MailSearch" @click="bulkFindEmails">{{ $t("leads.email.findSelected") }}</UiButton>
+            <UiButton size="sm" variant="secondary" :icon="Download" :loading="exporting" @click="exportLeads(selectedIds)">{{ $t("leads.export.selected") }}</UiButton>
             <UiButton v-if="can('leads-delete')" size="sm" variant="danger" :icon="Trash2" @click="bulkDelete">{{ $t("leads.bulk.delete") }}</UiButton>
             <UiButton size="sm" variant="ghost" :icon="X" @click="clearSelection">{{ $t("leads.bulk.clear") }}</UiButton>
           </div>

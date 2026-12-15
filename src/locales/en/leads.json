@@ -171,21 +171,23 @@
     "deleted": "Deleted"
   },
   "import": {
-    "button": "Upload CSV",
-    "title": "Upload leads CSV",
-    "description": "Choose the CSV made by the jcd-leads-finder tool (output/leads-*.csv) or its Google Sheet export.",
-    "pick": "Choose or drop a CSV file here",
-    "hint": "Max 10 MB. Leads are matched by their Google Maps link, so uploading the same file again does not duplicate them; follow-up status in the backoffice is never overwritten.",
+    "button": "Upload",
+    "title": "Upload leads",
+    "description": "Choose an Excel file (.xlsx) from the template or a Leads export, or a CSV from the jcd-leads-finder tool / its Google Sheet.",
+    "pick": "Choose or drop an .xlsx / .csv file here",
+    "hint": "Max 10 MB. Leads are matched on their Google Maps link (or name + phone + address without one), so re-uploading never duplicates; follow-up status and notes in the backoffice are kept.",
     "submit": "Upload",
     "done": "Import finished",
     "result": "{new} new leads, {updated} updated from {rows} rows",
-    "skipped": "{skipped} rows skipped (no name or Google Maps link).",
+    "skipped": "{skipped} rows skipped (no Business Name).",
     "replace": "Delete all existing leads before uploading",
     "replaceHint": "Replace everything with this file. Old follow-up status & notes are deleted; Clients are safe.",
     "replaceSubmit": "Delete & upload",
     "replaceConfirm": "All {total} existing leads will be permanently deleted and replaced with this file. Continue?",
     "replaced": "{replaced} old leads were deleted first.",
-    "timeout": "The server took too long to respond, but the import has probably continued on the server. Wait a moment and reload the list. If data is missing, upload the same file again (safe, no duplicates)."
+    "timeout": "The server took too long to respond, but the import has probably continued on the server. Wait a moment and reload the list. If data is missing, upload the same file again (safe, no duplicates).",
+    "template": "Download Template",
+    "templateHint": "Add leads by hand in the Excel template: only Business Name is required, and the follow-up status is a dropdown."
   },
   "email": {
     "findSelected": "Find email",
@@ -259,5 +261,11 @@
       "location": "South Jakarta",
       "address": "1 Example St."
     }
+  },
+  "export": {
+    "button": "Export",
+    "selected": "Export",
+    "hint": "Download an Excel file of the current filters",
+    "failed": "Could not export leads"
   }
 }
