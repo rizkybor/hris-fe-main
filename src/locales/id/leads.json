@@ -184,7 +184,8 @@
     "replaceHint": "Ganti total dengan isi file ini. Status follow-up & catatan lama ikut terhapus; data Klien aman.",
     "replaceSubmit": "Hapus & upload",
     "replaceConfirm": "Semua {total} leads yang ada akan dihapus permanen lalu diganti dengan isi file ini. Lanjutkan?",
-    "replaced": "{replaced} leads lama dihapus terlebih dahulu."
+    "replaced": "{replaced} leads lama dihapus terlebih dahulu.",
+    "timeout": "Server terlalu lama merespons, tapi import kemungkinan tetap berjalan di server. Tunggu sebentar lalu muat ulang daftar. Kalau data belum lengkap, upload ulang file yang sama (aman, tidak membuat data dobel)."
   },
   "email": {
     "findSelected": "Cari email",

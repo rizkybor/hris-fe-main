@@ -55,7 +55,11 @@ async function upload() {
     toast.success(t("leads.import.done"), t("leads.import.result", result.value));
     emit("imported", result.value);
   } catch (err) {
-    error.value = errorMessage(err, t("common.toast.error"));
+    // A gateway timeout (or a dropped connection) returns nginx's HTML page,
+    // not our JSON: the import may still have finished on the server.
+    const status = err?.response?.status;
+    error.value = status === 504 || status === 502 || !err?.response ? t("leads.import.timeout") : errorMessage(err, t("common.toast.error"));
+    emit("imported", null);
   } finally {
     uploading.value = false;
   }
