@@ -115,7 +115,9 @@
     "nowHasWebsiteTitle": "Leads that now have a website",
     "nowHasWebsiteHint": "Previously without a website. Lower the priority, or offer a redesign/migration.",
     "empty": "No data yet",
-    "withEmail": "With email"
+    "withEmail": "With email",
+    "scrollMore": "{total} items · scroll to load more",
+    "reviewCount": "{count} reviews"
   },
   "search": {
     "title": "Search & Settings",
@@ -253,6 +255,7 @@
     "resetBuiltIn": "Restore built-in text",
     "save": "Save template",
     "saved": "Message template saved",
+    "short": "Message template",
     "ownTemplate": "This category has its own message template",
     "usesDefault": "Uses the default message template — click to make one",
     "sample": {

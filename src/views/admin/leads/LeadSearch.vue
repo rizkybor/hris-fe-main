@@ -269,22 +269,42 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
         <template #cell-progress="{ row }"><span class="tabular-nums text-ui-small">{{ row.queries_done }}/{{ row.queries_total }}</span></template>
         <template #cell-by="{ row }"><span class="text-ui-small">{{ row.starter?.name || "—" }}</span></template>
         <template #cell-message="{ row }"><span class="text-ui-small text-ui-muted">{{ row.message || "—" }}</span></template>
+        <template #mobile="{ row }">
+          <div class="px-4 py-3 space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-ui-small font-medium text-ui-ink tabular-nums">{{ fmtDate(row.created_at) }}</span>
+              <UiBadge :tone="RUN_TONES[row.status]" dot>{{ $t(`leads.search.runStatus.${row.status}`) }}</UiBadge>
+            </div>
+            <p class="text-ui-cap text-ui-muted tabular-nums">
+              {{ $t("leads.search.columns.progress") }} {{ row.queries_done }}/{{ row.queries_total }} · {{ $t("leads.search.columns.found") }} {{ row.places_found }} · {{ $t("leads.search.columns.new") }} {{ row.leads_new }}
+            </p>
+            <p v-if="row.starter?.name" class="text-ui-cap text-ui-muted">{{ $t("leads.search.columns.by") }} {{ row.starter.name }}</p>
+            <p v-if="row.message" class="text-ui-cap text-ui-muted break-words">{{ row.message }}</p>
+          </div>
+        </template>
         <template #empty><UiEmpty :title="$t('leads.search.noHistory')" compact /></template>
       </UiTable>
     </UiCard>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Categories -->
-      <UiCard :title="$t('leads.settings.categories')" :subtitle="$t('leads.settings.categoriesHint')" :padded="false">
-        <template v-if="canSetting" #actions>
-          <UiButton size="sm" variant="secondary" :icon="MessageSquareText" @click="openTemplate()">{{ $t("leads.templates.defaultButton") }}</UiButton>
+      <UiCard :title="$t('leads.settings.categories')" :padded="false">
+        <!-- Title and the default-template button stack on phones -->
+        <template #header>
+          <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start gap-3">
+            <div class="flex-1 min-w-0">
+              <h3 class="text-ui-h2 text-ui-ink">{{ $t("leads.settings.categories") }}</h3>
+              <p class="text-ui-cap text-ui-muted mt-0.5">{{ $t("leads.settings.categoriesHint") }}</p>
+            </div>
+            <UiButton v-if="canSetting" size="sm" variant="secondary" class="self-start shrink-0" :icon="MessageSquareText" @click="openTemplate()">{{ $t("leads.templates.defaultButton") }}</UiButton>
+          </div>
         </template>
         <form v-if="canSetting" class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 border-b border-ui-line" @submit.prevent="saveTarget('categories', drafts.categories)">
-          <UiInput v-model="drafts.categories.keyword" :placeholder="$t('leads.settings.keyword')" required />
           <UiInput v-model="drafts.categories.label" :placeholder="$t('leads.settings.label')" required />
+          <UiInput v-model="drafts.categories.keyword" :placeholder="$t('leads.settings.keyword')" required />
           <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'categories-new'">{{ $t("leads.settings.add") }}</UiButton>
         </form>
-        <UiTable :columns="categoryColumns" :rows="settings.categories" :numbered="false" class="[&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
+        <UiTable :columns="categoryColumns" :rows="settings.categories" :numbered="false" class="[&>ul]:max-h-[520px] [&>ul]:overflow-y-auto [&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
           <template #cell-label="{ row }">
             <UiInput v-if="canSetting" v-model="row.label" class="min-w-[140px]" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'label')" />
             <span v-else>{{ row.label }}</span>
@@ -313,6 +333,35 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
               <button v-if="canSetting" type="button" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('categories', row)"><Trash2 class="w-4 h-4" /></button>
             </div>
           </template>
+          <template #mobile="{ row }">
+            <div class="px-4 py-3 space-y-2">
+              <div v-if="canSetting" class="grid grid-cols-2 gap-2">
+                <UiInput v-model="row.label" :placeholder="$t('leads.settings.label')" :aria-label="$t('leads.settings.label')" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'label')" />
+                <UiInput v-model="row.keyword" :placeholder="$t('leads.settings.keyword')" :aria-label="$t('leads.settings.keyword')" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'keyword')" />
+              </div>
+              <div v-else>
+                <p class="text-ui-small font-medium text-ui-ink">{{ row.label }}</p>
+                <p class="text-ui-cap text-ui-muted">{{ row.keyword }}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <UiSwitch :model-value="row.is_active" :disabled="!canSetting" :aria-label="$t('leads.settings.active')" @update:model-value="(v) => toggleTarget('categories', row, v)" />
+                <span class="text-ui-cap text-ui-muted">{{ $t("leads.settings.active") }}</span>
+                <div v-if="canSetting" class="ml-auto inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="ui-press relative h-9 px-2.5 inline-flex items-center gap-1.5 rounded-ui-control text-ui-cap hover:bg-ui-accent-soft hover:text-ui-accent"
+                    :class="hasOwnTemplate(row) ? 'text-ui-accent' : 'text-ui-muted'"
+                    :aria-label="$t('leads.templates.categoryTitle', { name: row.label })"
+                    @click="openTemplate(row)"
+                  >
+                    <MessageSquareText class="w-4 h-4" />{{ $t("leads.templates.short") }}
+                    <span v-if="hasOwnTemplate(row)" class="w-1.5 h-1.5 rounded-full bg-ui-accent"></span>
+                  </button>
+                  <button type="button" :aria-label="$t('leads.list.delete')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('categories', row)"><Trash2 class="w-4 h-4" /></button>
+                </div>
+              </div>
+            </div>
+          </template>
         </UiTable>
       </UiCard>
 
@@ -322,7 +371,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           <UiInput v-model="drafts.locations.name" :placeholder="$t('leads.settings.name')" required />
           <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'locations-new'">{{ $t("leads.settings.add") }}</UiButton>
         </form>
-        <UiTable :columns="locationColumns" :rows="settings.locations" :numbered="false" class="[&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
+        <UiTable :columns="locationColumns" :rows="settings.locations" :numbered="false" class="[&>ul]:max-h-[520px] [&>ul]:overflow-y-auto [&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
           <template #cell-name="{ row }">
             <UiInput v-if="canSetting" v-model="row.name" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('locations', row, 'name')" />
             <span v-else>{{ row.name }}</span>
@@ -332,6 +381,14 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           </template>
           <template #cell-actions="{ row }">
             <button v-if="canSetting" type="button" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('locations', row)"><Trash2 class="w-4 h-4" /></button>
+          </template>
+          <template #mobile="{ row }">
+            <div class="px-4 py-2.5 flex items-center gap-2">
+              <UiInput v-if="canSetting" v-model="row.name" class="flex-1 min-w-0" :aria-label="$t('leads.settings.name')" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('locations', row, 'name')" />
+              <span v-else class="flex-1 min-w-0 text-ui-small text-ui-ink">{{ row.name }}</span>
+              <UiSwitch :model-value="row.is_active" :disabled="!canSetting" :aria-label="$t('leads.settings.active')" @update:model-value="(v) => toggleTarget('locations', row, v)" />
+              <button v-if="canSetting" type="button" :aria-label="$t('leads.list.delete')" class="ui-press w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('locations', row)"><Trash2 class="w-4 h-4" /></button>
+            </div>
           </template>
         </UiTable>
       </UiCard>

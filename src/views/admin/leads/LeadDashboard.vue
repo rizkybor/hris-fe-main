@@ -269,7 +269,7 @@ function onImported() {
         </label>
         <template v-if="selectedIds.length">
           <span class="text-ui-small font-medium text-ui-ink">{{ $t("leads.bulk.selected", { count: selectedIds.length }) }}</span>
-          <div class="flex items-center gap-2 ml-auto">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
             <UiButton v-if="can('leads-edit')" size="sm" variant="secondary" :icon="Pencil" @click="bulkOpen = true">{{ $t("leads.bulk.edit") }}</UiButton>
             <UiButton v-if="can('leads-search')" size="sm" variant="secondary" :icon="MailSearch" @click="bulkFindEmails">{{ $t("leads.email.findSelected") }}</UiButton>
             <UiButton size="sm" variant="secondary" :icon="Download" :loading="exporting" @click="exportLeads(selectedIds)">{{ $t("leads.export.selected") }}</UiButton>
@@ -328,14 +328,15 @@ function onImported() {
           </div>
         </template>
         <template #mobile="{ row }">
-          <div class="flex items-start gap-3" @click="openEdit(row)">
+          <div class="flex items-start gap-3 px-4 py-3.5 active:bg-ui-hover" @click="openEdit(row)">
             <input v-if="can('leads-edit') || can('leads-delete')" type="checkbox" class="w-4 h-4 mt-1 accent-[rgb(var(--ui-ink))]" :checked="selected.has(row.id)" @click.stop @change="toggle(row.id)" />
             <div class="flex-1 min-w-0 space-y-1.5">
-              <p class="font-medium text-ui-ink">{{ row.name }}</p>
-              <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }} · {{ row.phone || "—" }}</p>
+              <p class="font-medium text-ui-ink break-words">{{ row.name }}</p>
+              <p class="text-ui-cap text-ui-muted break-words">{{ [row.category, row.location].filter(Boolean).join(" · ") }} · {{ row.phone || "—" }}</p>
               <p v-if="row.email" class="text-ui-cap text-ui-muted break-all">{{ row.email }}</p>
               <div class="flex flex-wrap items-center gap-2" @click.stop>
                 <UiBadge v-if="websiteBadge(row)" :tone="websiteBadge(row).tone" dot>{{ websiteBadge(row).label }}</UiBadge>
+                <UiBadge v-if="row.client" tone="accent"><Handshake class="w-3 h-3 mr-1 inline" />{{ $t("leads.list.converted") }}</UiBadge>
                 <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
                 <UiButton v-if="whatsappUrl(row)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(row)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
                 <UiButton v-if="mailtoUrl(row)" size="sm" variant="secondary" :icon="Mail" :href="mailtoUrl(row)">{{ $t("leads.list.email") }}</UiButton>
