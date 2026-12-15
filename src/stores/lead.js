@@ -36,6 +36,7 @@ export const useLeadStore = defineStore("leads", {
             category: params.category || undefined,
             location: params.location || undefined,
             has_website: params.has_website === "" ? undefined : params.has_website,
+            has_email: params.has_email === "" || params.has_email === undefined ? undefined : params.has_email,
             new_days: params.new_days || undefined,
           },
         });
@@ -85,6 +86,11 @@ export const useLeadStore = defineStore("leads", {
       this.leadsData.items = this.leadsData.items.filter((l) => !removed.has(l.id));
       this.leadsData.meta.total = Math.max(0, this.leadsData.meta.total - response.data.data.deleted);
       return response.data.data.deleted;
+    },
+
+    async findEmails(ids = null) {
+      const response = await axiosInstance.post("/leads/find-emails", ids ? { ids } : {});
+      return response.data.data.queued;
     },
 
     async importCsv(file) {
