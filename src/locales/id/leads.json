@@ -231,5 +231,33 @@
     "clearConfirm": "Hapus token Apify dari backoffice? Pencarian akan memakai APIFY_TOKEN di .env server (jika ada).",
     "cleared": "Token dihapus dari backoffice",
     "whereToGet": "Ambil token di console.apify.com → Settings → API & Integrations"
+  },
+  "templates": {
+    "defaultButton": "Template pesan default",
+    "defaultTitle": "Template pesan default",
+    "categoryTitle": "Template pesan — {name}",
+    "defaultHint": "Dipakai untuk kategori yang belum punya template sendiri.",
+    "categoryHint": "Teks otomatis saat menghubungi lead kategori ini lewat WhatsApp atau email. Kolom yang dikosongkan memakai template default.",
+    "useDefaultHint": "Kosongkan untuk memakai template default.",
+    "useBuiltInHint": "Kosongkan untuk memakai teks bawaan.",
+    "wa": "Pesan WhatsApp",
+    "emailSubject": "Subjek email",
+    "emailBody": "Isi email",
+    "placeholders": "Isian otomatis",
+    "placeholdersHint": "Klik untuk menyisipkan di posisi kursor. Saat dikirim, isian diganti dengan data lead dan nama Anda.",
+    "preview": "Pratinjau",
+    "previewHint": "Contoh dengan lead fiktif dan nama Anda sebagai pengirim.",
+    "copyDefault": "Mulai dari template default",
+    "resetBuiltIn": "Kembalikan ke teks bawaan",
+    "save": "Simpan template",
+    "saved": "Template pesan disimpan",
+    "ownTemplate": "Template pesan khusus kategori ini",
+    "usesDefault": "Memakai template pesan default — klik untuk membuat khusus",
+    "sample": {
+      "name": "Klinik Senyum Sehat",
+      "category": "Klinik Gigi",
+      "location": "Jakarta Selatan",
+      "address": "Jl. Contoh No. 1"
+    }
   }
 }

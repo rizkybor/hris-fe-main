@@ -1,10 +1,11 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch } from "lucide-vue-next";
+import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch, MessageSquareText } from "lucide-vue-next";
 import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadApifySettings from "@/components/admin/leads/LeadApifySettings.vue";
+import LeadTemplateModal from "@/components/admin/leads/LeadTemplateModal.vue";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
 import { useToastStore } from "@/stores/toast";
@@ -161,11 +162,42 @@ async function deleteTarget(kind, item) {
   }
 }
 
+// --- Message templates (WhatsApp / email) ----------------------------------------------
+const TEMPLATE_FIELDS = ["wa_template", "email_subject", "email_template"];
+const templates = computed(() => settings.value.message_templates || { defaults: {}, built_in: {}, placeholders: {}, company: "" });
+const hasOwnTemplate = (row) => TEMPLATE_FIELDS.some((f) => row[f]);
+const templateEdit = ref({ open: false, mode: "category", row: null });
+const savingTemplate = ref(false);
+
+const openTemplate = (row = null) => (templateEdit.value = { open: true, mode: row ? "category" : "default", row });
+const templateModal = computed(() => {
+  const { mode, row } = templateEdit.value;
+  return mode === "category"
+    ? { title: t("leads.templates.categoryTitle", { name: row?.label || "" }), category: row?.label || "", value: row || {}, fallback: templates.value.defaults }
+    : { title: t("leads.templates.defaultTitle"), category: "", value: templates.value.defaults, fallback: templates.value.built_in };
+});
+
+async function saveTemplate(values) {
+  savingTemplate.value = true;
+  try {
+    const { mode, row } = templateEdit.value;
+    if (mode === "category") await store.saveTarget("categories", { id: row.id, ...values });
+    else await store.saveMessageTemplates(values);
+    toast.success(t("leads.templates.saved"));
+    templateEdit.value.open = false;
+    await loadSettings();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    savingTemplate.value = false;
+  }
+}
+
 const categoryColumns = computed(() => [
   { key: "label", label: t("leads.settings.label") },
   { key: "keyword", label: t("leads.settings.keyword") },
   { key: "is_active", label: t("leads.settings.active"), width: 80 },
-  { key: "actions", label: "", align: "right", width: 56 },
+  { key: "actions", label: "", align: "right", width: 92 },
 ]);
 const locationColumns = computed(() => [
   { key: "name", label: t("leads.settings.name") },
@@ -244,6 +276,9 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Categories -->
       <UiCard :title="$t('leads.settings.categories')" :subtitle="$t('leads.settings.categoriesHint')" :padded="false">
+        <template v-if="canSetting" #actions>
+          <UiButton size="sm" variant="secondary" :icon="MessageSquareText" @click="openTemplate()">{{ $t("leads.templates.defaultButton") }}</UiButton>
+        </template>
         <form v-if="canSetting" class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 border-b border-ui-line" @submit.prevent="saveTarget('categories', drafts.categories)">
           <UiInput v-model="drafts.categories.keyword" :placeholder="$t('leads.settings.keyword')" required />
           <UiInput v-model="drafts.categories.label" :placeholder="$t('leads.settings.label')" required />
@@ -262,7 +297,21 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
             <UiSwitch :model-value="row.is_active" :disabled="!canSetting" :aria-label="$t('leads.settings.active')" @update:model-value="(v) => toggleTarget('categories', row, v)" />
           </template>
           <template #cell-actions="{ row }">
-            <button v-if="canSetting" type="button" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('categories', row)"><Trash2 class="w-4 h-4" /></button>
+            <div class="inline-flex items-center gap-0.5">
+              <button
+                v-if="canSetting"
+                type="button"
+                class="ui-press relative w-8 h-8 inline-flex items-center justify-center rounded-ui-control hover:bg-ui-accent-soft hover:text-ui-accent"
+                :class="hasOwnTemplate(row) ? 'text-ui-accent' : 'text-ui-muted'"
+                :title="hasOwnTemplate(row) ? $t('leads.templates.ownTemplate') : $t('leads.templates.usesDefault')"
+                :aria-label="$t('leads.templates.categoryTitle', { name: row.label })"
+                @click="openTemplate(row)"
+              >
+                <MessageSquareText class="w-4 h-4" />
+                <span v-if="hasOwnTemplate(row)" class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-ui-accent"></span>
+              </button>
+              <button v-if="canSetting" type="button" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-bad-soft hover:text-ui-bad" @click="deleteTarget('categories', row)"><Trash2 class="w-4 h-4" /></button>
+            </div>
           </template>
         </UiTable>
       </UiCard>
@@ -287,5 +336,19 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
         </UiTable>
       </UiCard>
     </div>
+
+    <LeadTemplateModal
+      v-model:open="templateEdit.open"
+      :mode="templateEdit.mode"
+      :title="templateModal.title"
+      :category="templateModal.category"
+      :value="templateModal.value"
+      :fallback="templateModal.fallback"
+      :placeholders="templates.placeholders"
+      :company="templates.company"
+      :company-website="templates.company_website"
+      :saving="savingTemplate"
+      @save="saveTemplate"
+    />
   </div>
 </template>
