@@ -7,5 +7,8 @@ export const bareName = (name) => {
   return bare || main;
 };
 
+/** First name without titles: "Dr. Aldi Pratama Putra, S.I.Kom" -> "Aldi". */
+export const firstName = (name) => bareName(name).split(" ")[0] || "";
+
 export const displayName = (fullName, showDegree) =>
   showDegree ? String(fullName || "").replace(/\s+/g, " ").trim() : bareName(fullName);

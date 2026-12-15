@@ -22,6 +22,8 @@ const periodOptions = computed(() => [
   { value: 90, label: t("leads.report.period90") },
 ]);
 watch(days, (d) => store.fetchReport(d), { immediate: true });
+// Message templates for the WhatsApp links.
+if (!store.filterOptions?.message_templates) store.fetchFilterOptions();
 
 const s = computed(() => report.value?.summary || {});
 

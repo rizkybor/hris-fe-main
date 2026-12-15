@@ -231,5 +231,33 @@
     "clearConfirm": "Remove the Apify token from the backoffice? Searches will use APIFY_TOKEN from the server .env (if any).",
     "cleared": "Token removed from the backoffice",
     "whereToGet": "Get a token at console.apify.com → Settings → API & Integrations"
+  },
+  "templates": {
+    "defaultButton": "Default message template",
+    "defaultTitle": "Default message template",
+    "categoryTitle": "Message template — {name}",
+    "defaultHint": "Used for categories without their own template.",
+    "categoryHint": "Text filled in when contacting a lead of this category via WhatsApp or email. Empty fields use the default template.",
+    "useDefaultHint": "Leave empty to use the default template.",
+    "useBuiltInHint": "Leave empty to use the built-in text.",
+    "wa": "WhatsApp message",
+    "emailSubject": "Email subject",
+    "emailBody": "Email body",
+    "placeholders": "Placeholders",
+    "placeholdersHint": "Click to insert at the cursor. When sending, they are replaced with the lead's data and your name.",
+    "preview": "Preview",
+    "previewHint": "Example with a fictional lead and you as the sender.",
+    "copyDefault": "Start from the default template",
+    "resetBuiltIn": "Restore built-in text",
+    "save": "Save template",
+    "saved": "Message template saved",
+    "ownTemplate": "This category has its own message template",
+    "usesDefault": "Uses the default message template — click to make one",
+    "sample": {
+      "name": "Bright Smile Clinic",
+      "category": "Dental Clinic",
+      "location": "South Jakarta",
+      "address": "1 Example St."
+    }
   }
 }
