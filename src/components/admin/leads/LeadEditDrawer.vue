@@ -82,7 +82,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
 
       <form id="lead-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" @submit.prevent="save">
         <UiSelect v-model="form.status" :options="statusOptions" :label="$t('leads.fields.status')" :disabled="!canEdit" :error="err('status')" class="md:col-span-2" />
-        <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="4" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
+        <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="7" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
         <UiInput v-model="form.name" :label="$t('leads.fields.name')" required :disabled="!canEdit" :error="err('name')" class="md:col-span-2" />
         <UiInput v-model="form.phone" :label="$t('leads.fields.phone')" :disabled="!canEdit" :error="err('phone')" />
         <UiInput v-model="form.email" type="email" :label="$t('leads.fields.email')" :hint="lead.has_website && !lead.email && lead.email_checked_at ? $t('leads.email.notFoundHint') : $t('leads.email.manualHint')" :disabled="!canEdit" :error="err('email')" />
