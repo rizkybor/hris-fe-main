@@ -8997,6 +8997,18 @@ html {
   overflow-y: auto;
 }
 
+.\[\&\>ul\]\:max-h-\[460px\]>ul {
+  max-height: 460px;
+}
+
+.\[\&\>ul\]\:max-h-\[520px\]>ul {
+  max-height: 520px;
+}
+
+.\[\&\>ul\]\:overflow-y-auto>ul {
+  overflow-y: auto;
+}
+
 .\[\&_input\]\:uppercase input {
   text-transform: uppercase;
 }

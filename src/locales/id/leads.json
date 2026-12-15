@@ -116,7 +116,8 @@
     "nowHasWebsiteHint": "Dulu belum punya website. Turunkan prioritas, atau tawarkan redesign/migrasi.",
     "empty": "Belum ada data",
     "withEmail": "Punya email",
-    "scrollMore": "{total} data · scroll untuk memuat lainnya"
+    "scrollMore": "{total} data · scroll untuk memuat lainnya",
+    "reviewCount": "{count} ulasan"
   },
   "search": {
     "title": "Pencarian & Pengaturan",
@@ -254,6 +255,7 @@
     "resetBuiltIn": "Kembalikan ke teks bawaan",
     "save": "Simpan template",
     "saved": "Template pesan disimpan",
+    "short": "Template pesan",
     "ownTemplate": "Template pesan khusus kategori ini",
     "usesDefault": "Memakai template pesan default — klik untuk membuat khusus",
     "sample": {
