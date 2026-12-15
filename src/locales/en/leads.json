@@ -184,7 +184,8 @@
     "replaceHint": "Replace everything with this file. Old follow-up status & notes are deleted; Clients are safe.",
     "replaceSubmit": "Delete & upload",
     "replaceConfirm": "All {total} existing leads will be permanently deleted and replaced with this file. Continue?",
-    "replaced": "{replaced} old leads were deleted first."
+    "replaced": "{replaced} old leads were deleted first.",
+    "timeout": "The server took too long to respond, but the import has probably continued on the server. Wait a moment and reload the list. If data is missing, upload the same file again (safe, no duplicates)."
   },
   "email": {
     "findSelected": "Find email",
