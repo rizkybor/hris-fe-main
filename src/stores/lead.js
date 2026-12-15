@@ -4,6 +4,31 @@ import { handleError } from "@/helpers/errorHelper";
 
 let listReq = 0; // latest fetchLeadsPaginated call
 
+// Saves a blob response under the server's filename (keeps the Bearer token).
+function saveBlob(response, fallback) {
+  const disposition = response.headers?.["content-disposition"] || "";
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = match ? decodeURIComponent(match[1]) : fallback;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Same filter params as the list (empty values left out).
+const listParams = (params = {}) => ({
+  search: params.search || undefined,
+  status: params.status || undefined,
+  category: params.category || undefined,
+  location: params.location || undefined,
+  has_website: params.has_website === "" || params.has_website === undefined ? undefined : params.has_website,
+  has_email: params.has_email === "" || params.has_email === undefined ? undefined : params.has_email,
+  new_days: params.new_days || undefined,
+});
+
 // Leads Finder: business prospects from Google Maps (via Apify) that sales
 // follow up and can convert into a Client.
 export const useLeadStore = defineStore("leads", {
@@ -98,6 +123,21 @@ export const useLeadStore = defineStore("leads", {
       this.leadsData.items = [];
       this.leadsData.meta = { ...this.leadsData.meta, total: 0, current_page: 1, last_page: 1 };
       return response.data.data.deleted;
+    },
+
+    // Excel of the leads the list shows (current filters), or only `ids`.
+    async exportLeads(params, ids = []) {
+      const response = await axiosInstance.get("/leads/export", {
+        params: ids.length ? { ids } : listParams(params),
+        responseType: "blob",
+        timeout: 0,
+      });
+      saveBlob(response, "leads.xlsx");
+    },
+
+    async downloadImportTemplate() {
+      const response = await axiosInstance.get("/leads/import-template", { responseType: "blob" });
+      saveBlob(response, "template-leads.xlsx");
     },
 
     async importCsv(file, { replace = false } = {}) {

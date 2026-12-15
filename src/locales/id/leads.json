@@ -171,21 +171,23 @@
     "deleted": "Dihapus"
   },
   "import": {
-    "button": "Upload CSV",
-    "title": "Upload CSV leads",
-    "description": "Pilih file CSV hasil tool jcd-leads-finder (folder output/leads-*.csv) atau hasil ekspor Google Sheet-nya.",
-    "pick": "Pilih atau seret file CSV ke sini",
-    "hint": "Maks 10 MB. Lead dicocokkan lewat link Google Maps, jadi upload ulang file yang sama tidak membuat data dobel; status follow-up di backoffice tidak tertimpa.",
+    "button": "Upload",
+    "title": "Upload leads",
+    "description": "Pilih file Excel (.xlsx) dari template atau hasil Ekspor Leads, atau CSV dari tool jcd-leads-finder / Google Sheet.",
+    "pick": "Pilih atau seret file .xlsx / .csv ke sini",
+    "hint": "Maks 10 MB. Lead dicocokkan lewat link Google Maps (atau nama + telepon + alamat bila tanpa link), jadi upload ulang tidak membuat data dobel; status follow-up dan catatan di backoffice tidak tertimpa.",
     "submit": "Upload",
     "done": "Import selesai",
     "result": "{new} lead baru, {updated} diperbarui dari {rows} baris",
-    "skipped": "{skipped} baris dilewati (tanpa nama atau link Google Maps).",
+    "skipped": "{skipped} baris dilewati (tanpa Nama Bisnis).",
     "replace": "Hapus semua leads lama sebelum upload",
     "replaceHint": "Ganti total dengan isi file ini. Status follow-up & catatan lama ikut terhapus; data Klien aman.",
     "replaceSubmit": "Hapus & upload",
     "replaceConfirm": "Semua {total} leads yang ada akan dihapus permanen lalu diganti dengan isi file ini. Lanjutkan?",
     "replaced": "{replaced} leads lama dihapus terlebih dahulu.",
-    "timeout": "Server terlalu lama merespons, tapi import kemungkinan tetap berjalan di server. Tunggu sebentar lalu muat ulang daftar. Kalau data belum lengkap, upload ulang file yang sama (aman, tidak membuat data dobel)."
+    "timeout": "Server terlalu lama merespons, tapi import kemungkinan tetap berjalan di server. Tunggu sebentar lalu muat ulang daftar. Kalau data belum lengkap, upload ulang file yang sama (aman, tidak membuat data dobel).",
+    "template": "Download Template",
+    "templateHint": "Isi lead secara manual di template Excel: kolom wajib hanya Nama Bisnis, Status Follow-up tinggal pilih dari dropdown."
   },
   "email": {
     "findSelected": "Cari email",
@@ -259,5 +261,11 @@
       "location": "Jakarta Selatan",
       "address": "Jl. Contoh No. 1"
     }
+  },
+  "export": {
+    "button": "Ekspor",
+    "selected": "Ekspor",
+    "hint": "Unduh Excel sesuai filter yang sedang aktif",
+    "failed": "Gagal mengekspor leads"
   }
 }

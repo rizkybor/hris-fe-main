@@ -284,7 +284,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           <UiInput v-model="drafts.categories.label" :placeholder="$t('leads.settings.label')" required />
           <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'categories-new'">{{ $t("leads.settings.add") }}</UiButton>
         </form>
-        <UiTable :columns="categoryColumns" :rows="settings.categories" :numbered="false">
+        <UiTable :columns="categoryColumns" :rows="settings.categories" :numbered="false" class="[&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
           <template #cell-label="{ row }">
             <UiInput v-if="canSetting" v-model="row.label" class="min-w-[140px]" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'label')" />
             <span v-else>{{ row.label }}</span>
@@ -322,7 +322,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           <UiInput v-model="drafts.locations.name" :placeholder="$t('leads.settings.name')" required />
           <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'locations-new'">{{ $t("leads.settings.add") }}</UiButton>
         </form>
-        <UiTable :columns="locationColumns" :rows="settings.locations" :numbered="false">
+        <UiTable :columns="locationColumns" :rows="settings.locations" :numbered="false" class="[&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
           <template #cell-name="{ row }">
             <UiInput v-if="canSetting" v-model="row.name" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('locations', row, 'name')" />
             <span v-else>{{ row.name }}</span>
