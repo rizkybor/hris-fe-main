@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch } from "lucide-vue-next";
 import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
+import LeadApifySettings from "@/components/admin/leads/LeadApifySettings.vue";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
 import { useToastStore } from "@/stores/toast";
@@ -182,6 +183,8 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
     </UiPageHeader>
 
     <UiAlert v-if="overview && !overview.configured" tone="bad">{{ $t("leads.search.notConfigured") }}</UiAlert>
+
+    <LeadApifySettings v-if="can('leads-setting')" @saved="loadOverview" />
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
       <UiStat
