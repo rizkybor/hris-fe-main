@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash-es";
-import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Mail, MailSearch } from "lucide-vue-next";
+import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Mail, MailSearch, Trash } from "lucide-vue-next";
 import { UiPageHeader, UiButton, UiInput, UiSelect, UiTable, UiBadge, UiEmpty, UiPagination, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
@@ -195,6 +195,27 @@ function afterRemoval() {
 
 const onSaved = () => store.fetchFilterOptions();
 
+// --- Delete every lead (e.g. before re-uploading a fresh CSV) -----------------
+const deletingAll = ref(false);
+async function deleteAllLeads() {
+  const total = leadsData.value.meta.total || 0;
+  const ok = await alertModal.confirm(t("leads.deleteAll.confirm", { total }), { type: "danger", confirmText: t("leads.deleteAll.submit") });
+  if (!ok) return;
+  deletingAll.value = true;
+  try {
+    const deleted = await store.deleteAll();
+    toast.success(t("leads.deleteAll.done", { count: deleted }), t("leads.deleteAll.doneHint"));
+    clearSelection();
+    list.page = 1;
+    store.fetchFilterOptions();
+    refresh({ force: true });
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    deletingAll.value = false;
+  }
+}
+
 // --- CSV upload (output of the jcd-leads-finder tool) -------------------------
 const importOpen = ref(false);
 function onImported() {
@@ -210,6 +231,7 @@ function onImported() {
         <div class="flex flex-wrap items-center gap-2">
           <LeadTabs />
           <UiButton v-if="can('leads-search')" variant="secondary" :icon="Upload" @click="importOpen = true">{{ $t("leads.import.button") }}</UiButton>
+          <UiButton v-if="can('leads-delete') && leadsData.meta.total > 0" variant="ghost" :icon="Trash" :loading="deletingAll" class="text-ui-bad hover:bg-ui-bad-soft" @click="deleteAllLeads">{{ $t("leads.deleteAll.button") }}</UiButton>
         </div>
       </template>
     </UiPageHeader>

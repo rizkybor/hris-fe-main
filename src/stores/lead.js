@@ -93,9 +93,17 @@ export const useLeadStore = defineStore("leads", {
       return response.data.data.queued;
     },
 
-    async importCsv(file) {
+    async deleteAll() {
+      const response = await axiosInstance.post("/leads/delete-all", { confirm: "HAPUS SEMUA" });
+      this.leadsData.items = [];
+      this.leadsData.meta = { ...this.leadsData.meta, total: 0, current_page: 1, last_page: 1 };
+      return response.data.data.deleted;
+    },
+
+    async importCsv(file, { replace = false } = {}) {
       const body = new FormData();
       body.append("file", file);
+      if (replace) body.append("replace", "1");
       const response = await axiosInstance.post("/leads/import-csv", body, { headers: { "Content-Type": "multipart/form-data" } });
       return response.data.data; // { rows, new, updated, skipped }
     },
