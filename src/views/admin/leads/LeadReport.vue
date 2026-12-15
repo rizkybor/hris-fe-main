@@ -1,0 +1,143 @@
+<script setup>
+import { ref, computed, watch, defineAsyncComponent } from "vue";
+import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
+import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink } from "lucide-vue-next";
+import { UiPageHeader, UiStat, UiCard, UiChips, UiTable, UiEmpty, UiBadge } from "@/components/ui";
+import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
+import { leadStatusTone, whatsappUrl } from "@/components/admin/leads/leadStatus";
+import { useLeadStore } from "@/stores/lead";
+import { uiColor, uiChartBase } from "@/utils/uiColor";
+
+const VueApexCharts = defineAsyncComponent(() => import("vue3-apexcharts"));
+
+const { t } = useI18n();
+const store = useLeadStore();
+const { report, loading } = storeToRefs(store);
+
+const days = ref(7);
+const periodOptions = computed(() => [
+  { value: 7, label: t("leads.report.period7") },
+  { value: 30, label: t("leads.report.period30") },
+  { value: 90, label: t("leads.report.period90") },
+]);
+watch(days, (d) => store.fetchReport(d), { immediate: true });
+
+const s = computed(() => report.value?.summary || {});
+
+// --- Weekly trend (bar) -------------------------------------------------------
+const trend = computed(() => report.value?.weekly_trend || []);
+const trendSeries = computed(() => [
+  { name: t("leads.report.trendAll"), data: trend.value.map((w) => w.total) },
+  { name: t("leads.report.trendNoWebsite"), data: trend.value.map((w) => w.no_website) },
+]);
+const trendOptions = computed(() => {
+  const base = uiChartBase();
+  return {
+    ...base,
+    chart: { ...base.chart, type: "bar" },
+    plotOptions: { bar: { borderRadius: 4, borderRadiusApplication: "end", columnWidth: "55%" } },
+    colors: [uiColor("line-strong"), uiColor("accent")],
+    legend: { position: "top", horizontalAlign: "left", labels: { colors: uiColor("muted") } },
+    xaxis: { categories: trend.value.map((w) => w.label), axisBorder: { show: false }, axisTicks: { show: false }, labels: { style: base.axisLabel } },
+    yaxis: { labels: { style: base.axisLabel, formatter: (v) => Math.round(v) } },
+  };
+});
+
+// --- Follow-up progress (donut) -------------------------------------------------
+const byStatus = computed(() => report.value?.by_status || []);
+const TONE_COLOR = { neutral: "muted", info: "info", warn: "warn", bad: "bad", ok: "ok" };
+const statusSeries = computed(() => byStatus.value.map((r) => r.total));
+const statusOptions = computed(() => ({
+  ...uiChartBase(),
+  chart: { type: "donut", fontFamily: "inherit", animations: { enabled: false } },
+  labels: byStatus.value.map((r) => t(`leads.status.${r.label}`)),
+  colors: byStatus.value.map((r) => uiColor(TONE_COLOR[leadStatusTone(r.label)] || "muted")),
+  legend: { position: "bottom", labels: { colors: uiColor("muted") } },
+  stroke: { colors: [uiColor("surface")] },
+  plotOptions: { pie: { donut: { size: "68%" } } },
+}));
+
+// --- Breakdown lists ------------------------------------------------------------
+const maxOf = (rows) => Math.max(1, ...rows.map((r) => r.total));
+const byCategory = computed(() => report.value?.new_by_category || []);
+const byLocation = computed(() => report.value?.new_by_location || []);
+
+const priorityColumns = computed(() => [
+  { key: "name", label: t("leads.fields.name") },
+  { key: "phone", label: t("leads.fields.phone") },
+  { key: "review_count", label: t("leads.fields.reviews"), align: "right", width: 90 },
+  { key: "actions", label: "", align: "right", width: 90 },
+]);
+const websiteColumns = computed(() => [
+  { key: "name", label: t("leads.fields.name") },
+  { key: "website", label: t("leads.fields.website") },
+  { key: "status", label: t("leads.fields.status"), width: 160 },
+]);
+</script>
+
+<template>
+  <div class="p-1 sm:p-3 lg:p-5 space-y-5">
+    <UiPageHeader :title="$t('leads.report.title')" :subtitle="$t('leads.report.subtitle')">
+      <template #actions><LeadTabs /></template>
+    </UiPageHeader>
+
+    <div class="flex justify-end"><UiChips v-model="days" :options="periodOptions" size="sm" /></div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <UiStat :label="$t('leads.report.total')" :value="s.total ?? 0" :icon="Users" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.noWebsite')" :value="s.no_website ?? 0" :icon="GlobeLock" tone="warn" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.new')" :value="s.new ?? 0" :icon="Sparkles" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.newNoWebsite')" :value="s.new_no_website ?? 0" :icon="Target" tone="accent" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.nowHasWebsite')" :value="s.now_has_website ?? 0" :icon="Globe" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.converted')" :value="s.converted ?? 0" :icon="Handshake" tone="ok" :loading="loading && !report" />
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <UiCard :title="$t('leads.report.trend')" class="lg:col-span-2">
+        <VueApexCharts v-if="report" type="bar" height="240" :options="trendOptions" :series="trendSeries" />
+      </UiCard>
+      <UiCard :title="$t('leads.report.byStatus')">
+        <VueApexCharts v-if="statusSeries.length" type="donut" height="240" :options="statusOptions" :series="statusSeries" />
+        <UiEmpty v-else-if="report" :title="$t('leads.report.empty')" compact />
+      </UiCard>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <UiCard v-for="block in [{ title: $t('leads.report.byCategory'), rows: byCategory }, { title: $t('leads.report.byLocation'), rows: byLocation }]" :key="block.title" :title="block.title">
+        <ul v-if="block.rows.length" class="space-y-2.5">
+          <li v-for="r in block.rows" :key="r.label" class="text-ui-small">
+            <div class="flex justify-between gap-3 mb-1"><span class="truncate">{{ r.label }}</span><span class="tabular-nums text-ui-muted">{{ r.total }}</span></div>
+            <div class="h-1.5 rounded-full bg-ui-subtle overflow-hidden"><div class="h-full rounded-full bg-ui-accent" :style="{ width: `${(r.total / maxOf(block.rows)) * 100}%` }"></div></div>
+          </li>
+        </ul>
+        <UiEmpty v-else-if="report" :title="$t('leads.report.empty')" compact />
+      </UiCard>
+    </div>
+
+    <UiCard :title="$t('leads.report.priority')" :subtitle="$t('leads.report.priorityHint')" :padded="false">
+      <UiTable :columns="priorityColumns" :rows="report?.priority || []" :loading="loading && !report" :skeleton-rows="5">
+        <template #cell-name="{ row }">
+          <p class="font-medium text-ui-ink">{{ row.name }}</p>
+          <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
+        </template>
+        <template #cell-phone="{ row }"><span class="tabular-nums text-ui-small">{{ row.phone || "—" }}</span></template>
+        <template #cell-actions="{ row }">
+          <div class="flex justify-end gap-0.5">
+            <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
+            <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
+          </div>
+        </template>
+        <template #empty><UiEmpty :title="$t('leads.report.empty')" compact /></template>
+      </UiTable>
+    </UiCard>
+
+    <UiCard :title="$t('leads.report.nowHasWebsiteTitle')" :subtitle="$t('leads.report.nowHasWebsiteHint')" :padded="false">
+      <UiTable :columns="websiteColumns" :rows="report?.now_has_website || []" :loading="loading && !report" :skeleton-rows="3">
+        <template #cell-website="{ row }"><a :href="row.website" target="_blank" rel="noopener" class="text-ui-small hover:underline break-all">{{ row.website }}</a></template>
+        <template #cell-status="{ row }"><UiBadge :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge></template>
+        <template #empty><UiEmpty :title="$t('leads.report.empty')" compact /></template>
+      </UiTable>
+    </UiCard>
+  </div>
+</template>
