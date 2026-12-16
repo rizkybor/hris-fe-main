@@ -3,9 +3,11 @@ import { ref, computed, watch, reactive, defineAsyncComponent } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink, Mail } from "lucide-vue-next";
-import { UiPageHeader, UiStat, UiCard, UiChips, UiTable, UiEmpty, UiBadge } from "@/components/ui";
+import { UiPageHeader, UiStat, UiCard, UiChips, UiTable, UiEmpty, UiBadge, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
-import { leadStatusTone, whatsappUrl } from "@/components/admin/leads/leadStatus";
+import { leadStatusTone, leadStatusOptions, statusChanged, whatsappUrl } from "@/components/admin/leads/leadStatus";
+import { can } from "@/helpers/permissionHelper";
+import { optimistic } from "@/utils/optimistic";
 import { useLeadStore } from "@/stores/lead";
 import { uiColor, uiChartBase } from "@/utils/uiColor";
 import { useScrollLoad } from "@/composables/useScrollLoad";
@@ -68,6 +70,8 @@ const byLocation = computed(() => report.value?.new_by_location || []);
 
 // Long lists show ~7 rows at a time; scrolling loads the next 7.
 const STEP = 7;
+// Category/area lists: 5 rows in view, the rest by scrolling.
+const LIST_VISIBLE = 5;
 const breakdowns = computed(() => [
   { title: t("leads.report.byCategory"), rows: byCategory.value, load: categoryLoad },
   { title: t("leads.report.byLocation"), rows: byLocation.value, load: locationLoad },
@@ -84,8 +88,25 @@ const priorityColumns = computed(() => [
   { key: "name", label: t("leads.fields.name") },
   { key: "phone", label: t("leads.fields.phone") },
   { key: "review_count", label: t("leads.fields.reviews"), align: "right", width: 90 },
+  { key: "status", label: t("leads.fields.status"), width: 190 },
   { key: "actions", label: "", align: "right", width: 90 },
 ]);
+// Follow-up status, editable right here (e.g. after sending the WhatsApp).
+// The lead stays in the list until the report is reloaded.
+const followUpOptions = computed(() => leadStatusOptions());
+async function changeStatus(lead, status) {
+  if (status === lead.status) return;
+  const previous = { status: lead.status, status_changed_at: lead.status_changed_at };
+  await optimistic({
+    apply: () => {
+      Object.assign(lead, { status, status_changed_at: new Date().toISOString() });
+      return () => Object.assign(lead, previous);
+    },
+    request: () => store.updateLead(lead.id, { status }),
+    success: t("leads.list.statusUpdated"),
+  });
+}
+
 const websiteColumns = computed(() => [
   { key: "name", label: t("leads.fields.name") },
   { key: "website", label: t("leads.fields.website") },
@@ -123,14 +144,14 @@ const websiteColumns = computed(() => [
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <UiCard v-for="block in breakdowns" :key="block.title" :title="block.title">
-        <ul v-if="block.rows.length" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-2 -mr-2" @scroll="block.load.onScroll">
+        <ul v-if="block.rows.length" class="space-y-2.5 max-h-[204px] overflow-y-auto pr-2 -mr-2" @scroll="block.load.onScroll">
           <li v-for="r in block.load.items" :key="r.label" class="text-ui-small">
             <div class="flex justify-between gap-3 mb-1"><span class="truncate text-ui-ink">{{ r.label }}</span><span class="tabular-nums text-ui-muted">{{ r.total }}</span></div>
             <div class="h-1.5 rounded-full bg-ui-subtle overflow-hidden"><div class="h-full rounded-full bg-ui-accent" :style="{ width: `${(r.total / maxOf(block.rows)) * 100}%` }"></div></div>
           </li>
         </ul>
         <UiEmpty v-else-if="report" :title="$t('leads.report.empty')" compact />
-        <p v-if="block.load.total > STEP" class="text-ui-cap text-ui-faint mt-3">{{ $t("leads.report.scrollMore", { total: block.load.total }) }}</p>
+        <p v-if="block.load.total > LIST_VISIBLE" class="text-ui-cap text-ui-faint mt-3">{{ $t("leads.report.scrollMore", { total: block.load.total }) }}</p>
       </UiCard>
     </div>
 
@@ -141,6 +162,11 @@ const websiteColumns = computed(() => [
           <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
         </template>
         <template #cell-phone="{ row }"><span class="tabular-nums text-ui-small text-ui-text">{{ row.phone || "—" }}</span></template>
+        <template #cell-status="{ row }">
+          <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="followUpOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
+          <UiBadge v-else :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge>
+          <p v-if="statusChanged(row)" class="text-ui-cap text-ui-faint mt-1 whitespace-nowrap" :title="statusChanged(row).title">{{ statusChanged(row).label }}</p>
+        </template>
         <template #cell-actions="{ row }">
           <div class="flex justify-end gap-0.5">
             <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
@@ -154,6 +180,11 @@ const websiteColumns = computed(() => [
               <p class="font-medium text-ui-ink break-words">{{ row.name }}</p>
               <p class="text-ui-cap text-ui-muted break-words">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
               <p class="text-ui-cap text-ui-text mt-0.5 tabular-nums">{{ row.phone || "—" }} · {{ $t("leads.report.reviewCount", { count: row.review_count ?? 0 }) }}</p>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
+                <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="followUpOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
+                <UiBadge v-else :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge>
+                <span v-if="statusChanged(row)" class="text-ui-cap text-ui-faint" :title="statusChanged(row).title">{{ statusChanged(row).label }}</span>
+              </div>
             </div>
             <div class="flex shrink-0 gap-0.5">
               <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>

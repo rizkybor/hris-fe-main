@@ -10,7 +10,7 @@ import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
 import LeadBulkEditModal from "@/components/admin/leads/LeadBulkEditModal.vue";
 import LeadConvertModal from "@/components/admin/leads/LeadConvertModal.vue";
 import LeadImportModal from "@/components/admin/leads/LeadImportModal.vue";
-import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge } from "@/components/admin/leads/leadStatus";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged } from "@/components/admin/leads/leadStatus";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
 import { useToastStore } from "@/stores/toast";
@@ -131,11 +131,11 @@ function openConvert(lead) {
 
 async function changeStatus(lead, status) {
   if (status === lead.status) return;
-  const previous = lead.status;
+  const previous = { status: lead.status, status_changed_at: lead.status_changed_at };
   await optimistic({
     apply: () => {
-      lead.status = status;
-      return () => (lead.status = previous);
+      Object.assign(lead, { status, status_changed_at: new Date().toISOString() });
+      return () => Object.assign(lead, previous);
     },
     request: () => store.updateLead(lead.id, { status }),
     success: t("leads.list.statusUpdated"),
@@ -314,8 +314,11 @@ function onImported() {
           </span>
         </template>
         <template #cell-status="{ row }">
-          <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
-          <UiBadge v-else>{{ $t(`leads.status.${row.status}`) }}</UiBadge>
+          <div @click.stop>
+            <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
+            <UiBadge v-else>{{ $t(`leads.status.${row.status}`) }}</UiBadge>
+            <p v-if="statusChanged(row)" class="text-ui-cap text-ui-faint mt-1 whitespace-nowrap" :title="statusChanged(row).title">{{ statusChanged(row).label }}</p>
+          </div>
         </template>
         <template #cell-actions="{ row }">
           <div class="flex items-center justify-end gap-0.5" @click.stop>
@@ -341,6 +344,7 @@ function onImported() {
                 <UiButton v-if="whatsappUrl(row)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(row)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
                 <UiButton v-if="mailtoUrl(row)" size="sm" variant="secondary" :icon="Mail" :href="mailtoUrl(row)">{{ $t("leads.list.email") }}</UiButton>
               </div>
+              <p v-if="statusChanged(row)" class="text-ui-cap text-ui-faint" :title="statusChanged(row).title">{{ statusChanged(row).label }}</p>
             </div>
           </div>
         </template>
