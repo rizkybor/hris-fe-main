@@ -270,5 +270,13 @@
     "selected": "Export",
     "hint": "Download an Excel file of the current filters",
     "failed": "Could not export leads"
+  },
+  "statusChanged": {
+    "label": "Changed {when}",
+    "title": "Status last changed {at} WIB",
+    "justNow": "just now",
+    "minutesAgo": "{n} min ago",
+    "hoursAgo": "{n} h ago",
+    "daysAgo": "{n} days ago"
   }
 }

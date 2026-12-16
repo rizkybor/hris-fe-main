@@ -270,5 +270,13 @@
     "selected": "Ekspor",
     "hint": "Unduh Excel sesuai filter yang sedang aktif",
     "failed": "Gagal mengekspor leads"
+  },
+  "statusChanged": {
+    "label": "Diubah {when}",
+    "title": "Status terakhir diubah {at} WIB",
+    "justNow": "baru saja",
+    "minutesAgo": "{n} menit lalu",
+    "hoursAgo": "{n} jam lalu",
+    "daysAgo": "{n} hari lalu"
   }
 }
