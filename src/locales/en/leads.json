@@ -121,7 +121,7 @@
   },
   "search": {
     "title": "Search & Settings",
-    "subtitle": "Find new leads on Google Maps via Apify (free credit)",
+    "subtitle": "Find new leads from Google Maps (Apify) or Google Search (Serper)",
     "run": "Run search",
     "runConfirm": "Run {queries} searches (up to {places} places)? Uses the free Apify credit; stops automatically before the credit runs out.",
     "started": "Search started. It runs in the background and this page updates by itself.",
@@ -153,7 +153,8 @@
       "found": "Places",
       "new": "New",
       "by": "By",
-      "message": "Note"
+      "message": "Note",
+      "source": "Source"
     },
     "workerHint": "Searches are processed by the backend queue worker (php artisan queue:work). If the status stays \"Queued\", make sure the worker is running."
   },
@@ -278,5 +279,41 @@
     "minutesAgo": "{n} min ago",
     "hoursAgo": "{n} h ago",
     "daysAgo": "{n} days ago"
+  },
+  "provider": {
+    "title": "Search source",
+    "apify": "Google Maps · SMEs",
+    "serper": "Google Search · B2B",
+    "short": {
+      "apify": "Google Maps",
+      "serper": "Google Search"
+    },
+    "hint": {
+      "apify": "Local businesses listed on Google Maps (clinics, workshops, shops). Uses Apify's free monthly credit.",
+      "serper": "B2B/niche companies (distributors, suppliers) from Google Search results. Serper's free quota is one-time per account."
+    }
+  },
+  "serper": {
+    "title": "Serper account",
+    "subtitle": "Serper.dev API key for B2B searches via Google Search (2,500 free searches, once per account).",
+    "notConnected": "No API key yet",
+    "notConfiguredAlert": "The Serper API key is not set. Fill it in on the Serper account card below.",
+    "key": "Serper API key",
+    "replaceKey": "Replace API key (leave empty to keep)",
+    "keyPlaceholder": "Paste the API key from serper.dev",
+    "keyHint": "Stored encrypted. Switch to a new account's key when the quota runs out; usage count resets.",
+    "usage": "Used {used} of {cap} free searches",
+    "remaining": "{remaining} left",
+    "quota": "Serper free quota",
+    "saved": "Serper API key saved",
+    "clear": "Remove API key",
+    "clearConfirm": "Remove the Serper API key from the backoffice? Searches will use SERPER_API_KEY in the server .env (if any).",
+    "cleared": "API key removed from the backoffice",
+    "whereToGet": "Get the API key at serper.dev → API Key",
+    "planNote": "1 search = 1 Serper query (up to 10 results each)",
+    "runConfirm": "Run {queries} Google searches? Each uses 1 Serper query ({remaining} left); stops automatically when the free quota runs out.",
+    "quotaWarning": "The plan of {queries} searches exceeds the remaining Serper free quota ({remaining}). The search will stop when it runs out. Deactivate some categories/areas to fit.",
+    "categoriesHint": "Keywords searched on Google, e.g. \"marine safety equipment distributor\".",
+    "locationsHint": "City/area, e.g. \"Tanjung Priok\" or \"Cilegon\"."
   }
 }

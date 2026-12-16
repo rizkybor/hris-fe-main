@@ -8070,6 +8070,10 @@ html {
     grid-template-columns: 1fr 1fr auto;
   }
 
+  .md\:grid-cols-\[1fr_auto\] {
+    grid-template-columns: 1fr auto;
+  }
+
   .md\:grid-cols-\[28px_minmax\(0\2c 2\.4fr\)_minmax\(0\2c 1fr\)_minmax\(0\2c 1fr\)_minmax\(0\2c 1\.3fr\)_32px\] {
     grid-template-columns: 28px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 32px;
   }
@@ -8983,6 +8987,28 @@ html {
 .\[\&\:\:-webkit-outer-spin-button\]\:appearance-none::-webkit-outer-spin-button {
   -webkit-appearance: none;
           appearance: none;
+}
+
+@media not all and (min-width: 768px) {
+  .max-md\:\[\&\>button\]\:flex-1>button {
+    flex: 1 1 0%;
+  }
+
+  .max-md\:\[\&\>button\]\:justify-center>button {
+    justify-content: center;
+  }
+}
+
+@media not all and (min-width: 640px) {
+  .max-sm\:\[\&\>button\]\:px-2>button {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .max-sm\:\[\&\>button\]\:text-ui-cap>button {
+    font-size: 12px;
+    line-height: 16px;
+  }
 }
 
 .\[\&\>div\]\:max-h-\[434px\]>div {
