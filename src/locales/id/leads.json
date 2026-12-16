@@ -121,7 +121,7 @@
   },
   "search": {
     "title": "Pencarian & Pengaturan",
-    "subtitle": "Cari leads baru dari Google Maps lewat Apify (kredit gratis)",
+    "subtitle": "Cari leads baru dari Google Maps (Apify) atau Google Search (Serper)",
     "run": "Jalankan pencarian",
     "runConfirm": "Jalankan {queries} pencarian (maks {places} tempat)? Memakai kredit gratis Apify; berhenti otomatis sebelum kredit habis.",
     "started": "Pencarian dimulai. Proses berjalan di background, halaman ini akan update sendiri.",
@@ -153,7 +153,8 @@
       "found": "Tempat",
       "new": "Baru",
       "by": "Oleh",
-      "message": "Keterangan"
+      "message": "Keterangan",
+      "source": "Sumber"
     },
     "workerHint": "Pencarian diproses queue worker backend (php artisan queue:work). Kalau status tetap \"Antre\", pastikan worker berjalan."
   },
@@ -278,5 +279,41 @@
     "minutesAgo": "{n} menit lalu",
     "hoursAgo": "{n} jam lalu",
     "daysAgo": "{n} hari lalu"
+  },
+  "provider": {
+    "title": "Sumber pencarian",
+    "apify": "Google Maps · UMKM",
+    "serper": "Google Search · B2B",
+    "short": {
+      "apify": "Google Maps",
+      "serper": "Google Search"
+    },
+    "hint": {
+      "apify": "Usaha lokal yang terdaftar di Google Maps (klinik, bengkel, toko). Memakai kredit gratis bulanan Apify.",
+      "serper": "Perusahaan B2B/niche (distributor, supplier) dari hasil Google Search. Kuota gratis Serper hanya sekali per akun."
+    }
+  },
+  "serper": {
+    "title": "Akun Serper",
+    "subtitle": "API key Serper.dev untuk pencarian B2B lewat Google Search (2.500 pencarian gratis, sekali per akun).",
+    "notConnected": "Belum ada API key",
+    "notConfiguredAlert": "API key Serper belum diisi. Isi di kartu Akun Serper di bawah.",
+    "key": "API key Serper",
+    "replaceKey": "Ganti API key (kosongkan bila tidak diganti)",
+    "keyPlaceholder": "Tempel API key dari serper.dev",
+    "keyHint": "Disimpan terenkripsi. Ganti ke key akun baru saat kuota habis; hitungan pemakaian ikut direset.",
+    "usage": "Terpakai {used} dari {cap} pencarian gratis",
+    "remaining": "Sisa {remaining}",
+    "quota": "Kuota gratis Serper",
+    "saved": "API key Serper disimpan",
+    "clear": "Hapus API key",
+    "clearConfirm": "Hapus API key Serper dari backoffice? Pencarian akan memakai SERPER_API_KEY di .env server (jika ada).",
+    "cleared": "API key dihapus dari backoffice",
+    "whereToGet": "Ambil API key di serper.dev → API Key",
+    "planNote": "1 pencarian = 1 kuota Serper (maks 10 hasil per pencarian)",
+    "runConfirm": "Jalankan {queries} pencarian Google? Setiap pencarian memakai 1 kuota Serper (sisa {remaining}); berhenti otomatis saat kuota gratis habis.",
+    "quotaWarning": "Rencana {queries} pencarian melebihi sisa kuota gratis Serper ({remaining}). Pencarian akan berhenti saat kuota habis. Untuk muat, nonaktifkan sebagian kategori/area.",
+    "categoriesHint": "Kata kunci yang dicari di Google, mis. \"distributor alat keselamatan kapal\".",
+    "locationsHint": "Kota/kawasan, mis. \"Tanjung Priok\" atau \"Cilegon\"."
   }
 }

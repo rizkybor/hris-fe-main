@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch, MessageSquareText } from "lucide-vue-next";
-import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch } from "@/components/ui";
+import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch, MessageSquareText, Gauge } from "lucide-vue-next";
+import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch, UiChips } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadApifySettings from "@/components/admin/leads/LeadApifySettings.vue";
+import LeadSerperSettings from "@/components/admin/leads/LeadSerperSettings.vue";
 import LeadTemplateModal from "@/components/admin/leads/LeadTemplateModal.vue";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
@@ -21,6 +22,19 @@ const toast = useToastStore();
 // Apify Google Maps Scraper price per scraped place (USD); used only for the
 // "will it fit in the free credit" estimate shown before running.
 const PRICE_PER_PLACE_USD = 0.004;
+
+// Two search sources, each with its own categories/areas ("niche"):
+// Apify = Google Maps (local SMEs), Serper = Google Search (B2B/niche:
+// distributors, suppliers) whose free quota is one-time per account.
+const NICHE_BY_PROVIDER = { apify: "sme", serper: "b2b" };
+const PROVIDER_KEY = "leads-search-provider";
+const provider = ref(localStorage.getItem(PROVIDER_KEY) === "serper" ? "serper" : "apify");
+watch(provider, (v) => localStorage.setItem(PROVIDER_KEY, v));
+const niche = computed(() => NICHE_BY_PROVIDER[provider.value]);
+const providerOptions = computed(() => [
+  { value: "apify", label: t("leads.provider.apify") },
+  { value: "serper", label: t("leads.provider.serper") },
+]);
 
 const overview = ref(null);
 const runs = ref([]);
@@ -42,22 +56,28 @@ async function loadOverview() {
 usePolling(() => activeRun.value && loadOverview(), 5000);
 
 const activeRun = computed(() => overview.value?.active_run || null);
-const credit = computed(() => overview.value?.credit || null);
-const estimatedCost = computed(() => (overview.value ? overview.value.max_places_total * PRICE_PER_PLACE_USD : 0));
-const overBudget = computed(() => credit.value && estimatedCost.value > credit.value.remaining);
-const canRun = computed(() => can("leads-search") && overview.value?.configured && !activeRun.value && overview.value?.queries_total > 0);
+// The selected provider's part of the overview (configured, plan, credit/quota).
+const plan = computed(() => overview.value?.[provider.value] || null);
+const credit = computed(() => (provider.value === "apify" ? plan.value?.credit || null : null));
+const serperUsage = computed(() => (provider.value === "serper" ? plan.value?.usage || null : null));
+const estimatedCost = computed(() => (provider.value === "apify" && plan.value ? plan.value.max_places_total * PRICE_PER_PLACE_USD : 0));
+const overBudget = computed(() =>
+  provider.value === "apify" ? !!credit.value && estimatedCost.value > credit.value.remaining : !!serperUsage.value && (plan.value?.queries_total || 0) > serperUsage.value.remaining
+);
+const canRun = computed(() => can("leads-search") && plan.value?.configured && !activeRun.value && plan.value?.queries_total > 0);
 
 const money = (v) => Number(v || 0).toFixed(2);
 
 async function startSearch() {
-  const ok = await alertModal.confirm(
-    t("leads.search.runConfirm", { queries: overview.value.queries_total, places: overview.value.max_places_total }),
-    { confirmText: t("leads.search.run") }
-  );
+  const message =
+    provider.value === "serper"
+      ? t("leads.serper.runConfirm", { queries: plan.value.queries_total, remaining: serperUsage.value?.remaining ?? 0 })
+      : t("leads.search.runConfirm", { queries: plan.value.queries_total, places: plan.value.max_places_total });
+  const ok = await alertModal.confirm(message, { confirmText: t("leads.search.run") });
   if (!ok) return;
   starting.value = true;
   try {
-    await store.startSearch();
+    await store.startSearch({ provider: provider.value });
     toast.success(t("leads.search.started"));
     await loadOverview();
   } catch (err) {
@@ -95,6 +115,7 @@ async function findAllEmails() {
 const RUN_TONES = { queued: "neutral", running: "info", succeeded: "ok", stopped: "warn", failed: "bad" };
 const runColumns = computed(() => [
   { key: "created_at", label: t("leads.search.columns.date"), width: 150 },
+  { key: "provider", label: t("leads.search.columns.source"), width: 130 },
   { key: "status", label: t("leads.search.columns.status"), width: 110 },
   { key: "progress", label: t("leads.search.columns.progress"), align: "right", width: 100 },
   { key: "places_found", label: t("leads.search.columns.found"), align: "right", width: 90 },
@@ -102,6 +123,7 @@ const runColumns = computed(() => [
   { key: "by", label: t("leads.search.columns.by"), width: 140 },
   { key: "message", label: t("leads.search.columns.message") },
 ]);
+const providerLabel = (run) => t(`leads.provider.short.${run?.provider === "serper" ? "serper" : "apify"}`);
 const fmtDate = (v) => (v ? new Date(v).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) : "—");
 
 // --- Settings: categories & locations --------------------------------------------
@@ -109,6 +131,10 @@ const settings = ref({ categories: [], locations: [] });
 const drafts = ref({ categories: { keyword: "", label: "" }, locations: { name: "" } });
 const savingTarget = ref(null);
 const canSetting = computed(() => can("leads-setting"));
+// Only the selected provider's targets (rows saved before the niche column are SME).
+const ofNiche = (row) => (row.niche || "sme") === niche.value;
+const nicheCategories = computed(() => (settings.value.categories || []).filter(ofNiche));
+const nicheLocations = computed(() => (settings.value.locations || []).filter(ofNiche));
 
 // Last saved values, so a blur without changes doesn't save (and toast).
 let saved = {};
@@ -125,7 +151,7 @@ async function loadSettings() {
 async function saveTarget(kind, item) {
   savingTarget.value = `${kind}-${item.id || "new"}`;
   try {
-    await store.saveTarget(kind, item);
+    await store.saveTarget(kind, item.id ? item : { ...item, niche: niche.value });
     toast.success(t("leads.settings.saved"));
     if (!item.id) drafts.value[kind] = kind === "categories" ? { keyword: "", label: "" } : { name: "" };
     await Promise.all([loadSettings(), loadOverview()]);
@@ -214,12 +240,36 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
       <template #actions><LeadTabs /></template>
     </UiPageHeader>
 
-    <UiAlert v-if="overview && !overview.configured" tone="bad">{{ $t("leads.search.notConfigured") }}</UiAlert>
+    <!-- Search source: Google Maps (SMEs) or Google Search (B2B/niche) -->
+    <UiCard :padded="false">
+      <div class="px-5 sm:px-6 py-4 flex flex-col md:flex-row md:items-center gap-3">
+        <div class="flex-1 min-w-0">
+          <p class="text-ui-small font-medium text-ui-ink">{{ $t("leads.provider.title") }}</p>
+          <p class="text-ui-cap text-ui-muted mt-0.5">{{ $t(`leads.provider.hint.${provider}`) }}</p>
+        </div>
+        <UiChips v-model="provider" :options="providerOptions" class="shrink-0 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-sm:[&>button]:px-2 max-sm:[&>button]:text-ui-cap" />
+      </div>
+    </UiCard>
 
-    <LeadApifySettings v-if="can('leads-setting')" @saved="loadOverview" />
+    <UiAlert v-if="plan && !plan.configured" tone="bad">{{ $t(provider === "serper" ? "leads.serper.notConfiguredAlert" : "leads.search.notConfigured") }}</UiAlert>
+
+    <template v-if="can('leads-setting')">
+      <LeadApifySettings v-if="provider === 'apify'" @saved="loadOverview" />
+      <LeadSerperSettings v-else @saved="loadOverview" />
+    </template>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
       <UiStat
+        v-if="provider === 'serper'"
+        :label="$t('leads.serper.quota')"
+        :icon="Gauge"
+        :loading="loadingOverview"
+        :value="serperUsage ? serperUsage.remaining : $t('leads.search.creditUnknown')"
+        :hint="serperUsage ? $t('leads.serper.usage', { used: serperUsage.used, cap: serperUsage.cap }) : ''"
+        :tone="serperUsage && serperUsage.remaining < 100 ? 'warn' : ''"
+      />
+      <UiStat
+        v-else
         :label="$t('leads.search.credit')"
         :icon="Wallet"
         :loading="loadingOverview"
@@ -231,17 +281,22 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
         :label="$t('leads.search.plan')"
         :icon="ListChecks"
         :loading="loadingOverview"
-        :value="overview?.queries_total ?? 0"
-        :hint="overview ? $t('leads.search.planValue', { categories: overview.active_categories, locations: overview.active_locations, queries: overview.queries_total }) : ''"
+        :value="plan?.queries_total ?? 0"
+        :hint="plan ? $t('leads.search.planValue', { categories: plan.active_categories, locations: plan.active_locations, queries: plan.queries_total }) : ''"
       />
       <UiCard class="flex flex-col justify-center">
-        <p class="text-ui-cap text-ui-muted mb-2">{{ overview ? $t("leads.search.planPlaces", { places: overview.max_places_total, perSearch: overview.max_places_per_search }) : "" }}</p>
+        <p class="text-ui-cap text-ui-muted mb-2">
+          <template v-if="plan && provider === 'serper'">{{ $t("leads.serper.planNote") }}</template>
+          <template v-else-if="plan">{{ $t("leads.search.planPlaces", { places: plan.max_places_total, perSearch: plan.max_places_per_search }) }}</template>
+        </p>
         <UiButton v-if="!activeRun" block :icon="Play" :loading="starting" :disabled="!canRun" @click="startSearch">{{ $t("leads.search.run") }}</UiButton>
         <UiButton v-else-if="can('leads-search')" block variant="danger" :icon="Square" @click="cancelSearch">{{ $t("leads.search.cancel") }}</UiButton>
       </UiCard>
     </div>
 
-    <UiAlert v-if="overBudget && !activeRun" tone="warn">{{ $t("leads.search.creditWarning", { cost: money(estimatedCost) }) }}</UiAlert>
+    <UiAlert v-if="overBudget && !activeRun" tone="warn">
+      {{ provider === "serper" ? $t("leads.serper.quotaWarning", { queries: plan?.queries_total ?? 0, remaining: serperUsage?.remaining ?? 0 }) : $t("leads.search.creditWarning", { cost: money(estimatedCost) }) }}
+    </UiAlert>
 
     <UiCard v-if="activeRun" :title="$t('leads.search.running')">
       <div class="space-y-2">
@@ -265,6 +320,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
     <UiCard :title="$t('leads.search.history')" :padded="false">
       <UiTable :columns="runColumns" :rows="runs" :loading="loadingOverview" :skeleton-rows="3" :numbered="false">
         <template #cell-created_at="{ row }"><span class="text-ui-small tabular-nums">{{ fmtDate(row.created_at) }}</span></template>
+        <template #cell-provider="{ row }"><span class="text-ui-small">{{ providerLabel(row) }}</span></template>
         <template #cell-status="{ row }"><UiBadge :tone="RUN_TONES[row.status]" dot>{{ $t(`leads.search.runStatus.${row.status}`) }}</UiBadge></template>
         <template #cell-progress="{ row }"><span class="tabular-nums text-ui-small">{{ row.queries_done }}/{{ row.queries_total }}</span></template>
         <template #cell-by="{ row }"><span class="text-ui-small">{{ row.starter?.name || "—" }}</span></template>
@@ -275,6 +331,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
               <span class="text-ui-small font-medium text-ui-ink tabular-nums">{{ fmtDate(row.created_at) }}</span>
               <UiBadge :tone="RUN_TONES[row.status]" dot>{{ $t(`leads.search.runStatus.${row.status}`) }}</UiBadge>
             </div>
+            <p class="text-ui-cap text-ui-muted">{{ providerLabel(row) }}</p>
             <p class="text-ui-cap text-ui-muted tabular-nums">
               {{ $t("leads.search.columns.progress") }} {{ row.queries_done }}/{{ row.queries_total }} · {{ $t("leads.search.columns.found") }} {{ row.places_found }} · {{ $t("leads.search.columns.new") }} {{ row.leads_new }}
             </p>
@@ -294,7 +351,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start gap-3">
             <div class="flex-1 min-w-0">
               <h3 class="text-ui-h2 text-ui-ink">{{ $t("leads.settings.categories") }}</h3>
-              <p class="text-ui-cap text-ui-muted mt-0.5">{{ $t("leads.settings.categoriesHint") }}</p>
+              <p class="text-ui-cap text-ui-muted mt-0.5">{{ $t(provider === "serper" ? "leads.serper.categoriesHint" : "leads.settings.categoriesHint") }}</p>
             </div>
             <UiButton v-if="canSetting" size="sm" variant="secondary" class="self-start shrink-0" :icon="MessageSquareText" @click="openTemplate()">{{ $t("leads.templates.defaultButton") }}</UiButton>
           </div>
@@ -304,7 +361,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           <UiInput v-model="drafts.categories.keyword" :placeholder="$t('leads.settings.keyword')" required />
           <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'categories-new'">{{ $t("leads.settings.add") }}</UiButton>
         </form>
-        <UiTable :columns="categoryColumns" :rows="settings.categories" :numbered="false" class="[&>ul]:max-h-[520px] [&>ul]:overflow-y-auto [&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
+        <UiTable :columns="categoryColumns" :rows="nicheCategories" :numbered="false" class="[&>ul]:max-h-[520px] [&>ul]:overflow-y-auto [&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
           <template #cell-label="{ row }">
             <UiInput v-if="canSetting" v-model="row.label" class="min-w-[140px]" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'label')" />
             <span v-else>{{ row.label }}</span>
@@ -335,7 +392,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
           </template>
           <template #mobile="{ row }">
             <div class="px-4 py-3 space-y-2">
-              <div v-if="canSetting" class="grid grid-cols-2 gap-2">
+              <div v-if="canSetting" class="grid grid-cols-1 gap-2">
                 <UiInput v-model="row.label" :placeholder="$t('leads.settings.label')" :aria-label="$t('leads.settings.label')" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'label')" />
                 <UiInput v-model="row.keyword" :placeholder="$t('leads.settings.keyword')" :aria-label="$t('leads.settings.keyword')" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('categories', row, 'keyword')" />
               </div>
@@ -366,12 +423,12 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
       </UiCard>
 
       <!-- Locations -->
-      <UiCard :title="$t('leads.settings.locations')" :subtitle="$t('leads.settings.locationsHint')" :padded="false">
+      <UiCard :title="$t('leads.settings.locations')" :subtitle="$t(provider === 'serper' ? 'leads.serper.locationsHint' : 'leads.settings.locationsHint')" :padded="false">
         <form v-if="canSetting" class="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 border-b border-ui-line" @submit.prevent="saveTarget('locations', drafts.locations)">
           <UiInput v-model="drafts.locations.name" :placeholder="$t('leads.settings.name')" required />
           <UiButton type="submit" :icon="Plus" :loading="savingTarget === 'locations-new'">{{ $t("leads.settings.add") }}</UiButton>
         </form>
-        <UiTable :columns="locationColumns" :rows="settings.locations" :numbered="false" class="[&>ul]:max-h-[520px] [&>ul]:overflow-y-auto [&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
+        <UiTable :columns="locationColumns" :rows="nicheLocations" :numbered="false" class="[&>ul]:max-h-[520px] [&>ul]:overflow-y-auto [&>div]:max-h-[520px] [&>div]:overflow-y-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
           <template #cell-name="{ row }">
             <UiInput v-if="canSetting" v-model="row.name" @keydown.enter.prevent="$event.target.blur()" @focusout="saveField('locations', row, 'name')" />
             <span v-else>{{ row.name }}</span>
