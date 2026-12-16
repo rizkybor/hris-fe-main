@@ -207,6 +207,22 @@ export const useLeadStore = defineStore("leads", {
       return response.data.data;
     },
 
+    // Serper.dev (Google Search) key for B2B/niche searches; write-only like Apify's.
+    async fetchSerperSettings() {
+      const response = await axiosInstance.get("/leads/settings/serper");
+      return response.data.data;
+    },
+
+    async saveSerperSettings(payload) {
+      const response = await axiosInstance.put("/leads/settings/serper", payload);
+      return response.data.data;
+    },
+
+    async clearSerperSettings() {
+      const response = await axiosInstance.delete("/leads/settings/serper");
+      return response.data.data;
+    },
+
     async fetchSearchOverview() {
       const response = await axiosInstance.get("/leads/search-runs/overview");
       this.searchOverview = response.data.data;
