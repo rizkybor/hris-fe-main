@@ -7,7 +7,7 @@ import { useLeadStore } from "@/stores/lead";
 import { useToastStore } from "@/stores/toast";
 import { errorMessage } from "@/helpers/errorHelper";
 import { can } from "@/helpers/permissionHelper";
-import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge } from "./leadStatus";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged } from "./leadStatus";
 
 const props = defineProps({ lead: { type: Object, default: null } });
 const open = defineModel("open", { type: Boolean, default: false });
@@ -81,7 +81,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
       </div>
 
       <form id="lead-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" @submit.prevent="save">
-        <UiSelect v-model="form.status" :options="statusOptions" :label="$t('leads.fields.status')" :disabled="!canEdit" :error="err('status')" class="md:col-span-2" />
+        <UiSelect v-model="form.status" :options="statusOptions" :label="$t('leads.fields.status')" :hint="statusChanged(lead)?.title || ''" :disabled="!canEdit" :error="err('status')" class="md:col-span-2" />
         <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="7" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
         <UiInput v-model="form.name" :label="$t('leads.fields.name')" required :disabled="!canEdit" :error="err('name')" class="md:col-span-2" />
         <UiInput v-model="form.phone" :label="$t('leads.fields.phone')" :disabled="!canEdit" :error="err('phone')" />

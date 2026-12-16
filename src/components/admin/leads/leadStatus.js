@@ -11,6 +11,29 @@ export const leadStatusOptions = () => LEAD_STATUSES.map((value) => ({ value, la
 
 export const leadStatusTone = (status) => TONES[status] || "neutral";
 
+const dateTime = (value, opts) => new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", ...opts });
+
+/**
+ * When the follow-up status last changed: "Diubah 3 jam lalu" for the past
+ * week, else "Diubah 12 Des 2026". Empty while the lead is untouched.
+ * `title` is the full date and time for a tooltip.
+ */
+export const statusChanged = (lead) => {
+  const value = lead?.status_changed_at;
+  if (!value) return null;
+  const seconds = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 1000));
+  let when;
+  if (seconds < 60) when = t("leads.statusChanged.justNow");
+  else if (seconds < 3600) when = t("leads.statusChanged.minutesAgo", { n: Math.floor(seconds / 60) });
+  else if (seconds < 86400) when = t("leads.statusChanged.hoursAgo", { n: Math.floor(seconds / 3600) });
+  else if (seconds < 7 * 86400) when = t("leads.statusChanged.daysAgo", { n: Math.floor(seconds / 86400) });
+  else when = dateTime(value, { day: "numeric", month: "short", year: "numeric" });
+  return {
+    label: t("leads.statusChanged.label", { when }),
+    title: t("leads.statusChanged.title", { at: dateTime(value, { dateStyle: "long", timeStyle: "short" }) }),
+  };
+};
+
 /**
  * Website badge: "No website", "Only Tokopedia" (marketplace shop, counts as
  * no website) or the platform name for social/link pages ("Instagram").
@@ -97,9 +120,13 @@ export const mailtoUrl = (lead) => {
   return `mailto:${lead.email}?subject=${encodeURIComponent(subject)}${body}`;
 };
 
-/** wa.me link (Indonesian mobile, normalised by the API) with the category's text filled in. */
+/**
+ * WhatsApp link (Indonesian mobile, normalised by the API) with the category's
+ * text filled in. api.whatsapp.com/send rather than wa.me: wa.me's redirect
+ * can mangle emoji in the prefilled text (shown as "?" in WhatsApp Desktop).
+ */
 export const whatsappUrl = (lead) => {
   if (!lead?.whatsapp_number) return "";
   const text = leadMessage(lead)?.wa;
-  return `https://wa.me/${lead.whatsapp_number}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  return `https://api.whatsapp.com/send?phone=${lead.whatsapp_number}${text ? `&text=${encodeURIComponent(text)}` : ""}`;
 };
