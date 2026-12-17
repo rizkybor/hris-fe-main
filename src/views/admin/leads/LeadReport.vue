@@ -30,11 +30,26 @@ if (!store.filterOptions?.message_templates) store.fetchFilterOptions();
 
 const s = computed(() => report.value?.summary || {});
 
+// Priority rule from Leads settings: website any|without|with, contact any|phone|email.
+const rule = computed(() => report.value?.priority_rule || { website: "any", contact: "any" });
+// Website figures only matter while the pitch is about websites.
+const websiteFocus = computed(() => rule.value.website === "without");
+const priorityHint = computed(() =>
+  [
+    t("leads.priority.hint.base"),
+    rule.value.website !== "any" ? t(`leads.priority.hint.website.${rule.value.website}`) : null,
+    rule.value.contact !== "any" ? t(`leads.priority.hint.contact.${rule.value.contact}`) : null,
+    t("leads.priority.hint.order"),
+  ]
+    .filter(Boolean)
+    .join(", ") + "."
+);
+
 // --- Weekly trend (bar) -------------------------------------------------------
 const trend = computed(() => report.value?.weekly_trend || []);
 const trendSeries = computed(() => [
   { name: t("leads.report.trendAll"), data: trend.value.map((w) => w.total) },
-  { name: t("leads.report.trendNoWebsite"), data: trend.value.map((w) => w.no_website) },
+  { name: t("leads.report.trendPriority"), data: trend.value.map((w) => w.priority ?? 0) },
 ]);
 const trendOptions = computed(() => {
   const base = uiChartBase();
@@ -122,12 +137,12 @@ const websiteColumns = computed(() => [
 
     <div class="flex justify-end"><UiChips v-model="days" :options="periodOptions" size="sm" /></div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" :class="websiteFocus ? 'lg:grid-cols-4 2xl:grid-cols-7' : 'lg:grid-cols-5'">
       <UiStat :label="$t('leads.report.total')" :value="s.total ?? 0" :icon="Users" :loading="loading && !report" />
-      <UiStat :label="$t('leads.report.noWebsite')" :value="s.no_website ?? 0" :icon="GlobeLock" tone="warn" :loading="loading && !report" />
+      <UiStat v-if="websiteFocus" :label="$t('leads.report.noWebsite')" :value="s.no_website ?? 0" :icon="GlobeLock" tone="warn" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.new')" :value="s.new ?? 0" :icon="Sparkles" :loading="loading && !report" />
-      <UiStat :label="$t('leads.report.newNoWebsite')" :value="s.new_no_website ?? 0" :icon="Target" tone="accent" :loading="loading && !report" />
-      <UiStat :label="$t('leads.report.nowHasWebsite')" :value="s.now_has_website ?? 0" :icon="Globe" :loading="loading && !report" />
+      <UiStat :label="$t('leads.report.newPriority')" :value="s.new_priority ?? 0" :icon="Target" tone="accent" :loading="loading && !report" />
+      <UiStat v-if="websiteFocus" :label="$t('leads.report.nowHasWebsite')" :value="s.now_has_website ?? 0" :icon="Globe" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.withEmail')" :value="s.with_email ?? 0" :icon="Mail" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.converted')" :value="s.converted ?? 0" :icon="Handshake" tone="ok" :loading="loading && !report" />
     </div>
@@ -155,7 +170,7 @@ const websiteColumns = computed(() => [
       </UiCard>
     </div>
 
-    <UiCard :title="$t('leads.report.priority')" :subtitle="$t('leads.report.priorityHint')" :padded="false">
+    <UiCard :title="$t('leads.report.priority')" :subtitle="priorityHint" :padded="false">
       <UiTable :columns="priorityColumns" :rows="priorityLoad.items" :loading="loading && !report" :skeleton-rows="5" :class="scrollTable" @scroll.capture="priorityLoad.onScroll">
         <template #cell-name="{ row }">
           <p class="font-medium text-ui-ink">{{ row.name }}</p>
@@ -197,7 +212,7 @@ const websiteColumns = computed(() => [
       <p v-if="priorityLoad.total > STEP" class="px-4 sm:px-5 py-2.5 border-t border-ui-line text-ui-cap text-ui-faint">{{ $t("leads.report.scrollMore", { total: priorityLoad.total }) }}</p>
     </UiCard>
 
-    <UiCard :title="$t('leads.report.nowHasWebsiteTitle')" :subtitle="$t('leads.report.nowHasWebsiteHint')" :padded="false">
+    <UiCard v-if="websiteFocus" :title="$t('leads.report.nowHasWebsiteTitle')" :subtitle="$t('leads.report.nowHasWebsiteHint')" :padded="false">
       <UiTable :columns="websiteColumns" :rows="websiteLoad.items" :loading="loading && !report" :skeleton-rows="3" :class="scrollTable" @scroll.capture="websiteLoad.onScroll">
         <template #cell-website="{ row }"><a :href="row.website" target="_blank" rel="noopener" class="text-ui-small text-ui-accent hover:underline break-all">{{ row.website }}</a></template>
         <template #cell-status="{ row }"><UiBadge :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge></template>
