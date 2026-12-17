@@ -48,7 +48,7 @@ const handleSubmit = async () => {
       :title="$t('auth.login.invalidTitle')"
       :message="$t('auth.login.invalidMessage')"
     />
-    <UiAlert v-else-if="typeof error === 'string'" tone="bad" :title="$t('auth.login.tooManyTitle')" :message="error" />
+    <UiAlert v-else-if="typeof error === 'string'" tone="bad" :title="authStore.errorStatus === 429 ? $t('auth.login.tooManyTitle') : $t('auth.login.failedTitle')" :message="error" />
 
     <form class="space-y-5" @submit.prevent="handleSubmit">
       <UiInput
