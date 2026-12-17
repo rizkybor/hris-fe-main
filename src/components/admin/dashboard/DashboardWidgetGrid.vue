@@ -19,6 +19,7 @@ const LAYOUT = [
   ["key_metrics", "full"],
   ["employee_statistics", "full"],
   ["search_section", "full"],
+  ["follow_ups", "half"],
   ["upcoming_tasks", "half"],
   ["pending_leave_requests", "half"],
   ["project_realized", "half"],
