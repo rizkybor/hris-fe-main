@@ -29,7 +29,8 @@
     "recentActivity": "Aktivitas Terbaru",
     "upcomingTasks": "Tugas Mendatang",
     "subscriptions": "Langganan",
-    "maintenance": "Maintenance"
+    "maintenance": "Maintenance",
+    "followUps": "Follow-up"
   },
   "layout": {
     "loadError": "Widget dasbor gagal dimuat.",

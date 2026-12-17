@@ -29,7 +29,8 @@
     "recentActivity": "Recent Activity",
     "upcomingTasks": "Upcoming Tasks",
     "subscriptions": "Subscriptions",
-    "maintenance": "Maintenance"
+    "maintenance": "Maintenance",
+    "followUps": "Follow-ups"
   },
   "layout": {
     "loadError": "Couldn't load your dashboard widgets.",

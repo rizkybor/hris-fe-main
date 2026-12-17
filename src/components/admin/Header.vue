@@ -194,6 +194,10 @@ const titles = {
     title: "Leads Finder",
     subtitle: "Business prospects from Google Maps to follow up",
   },
+  "admin.leads.followups": {
+    title: "Follow-ups",
+    subtitle: "Leads and clients to contact again",
+  },
   "admin.leads.report": {
     title: "Leads Report",
     subtitle: "New leads, follow-up progress and trends",
