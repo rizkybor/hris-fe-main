@@ -5,7 +5,7 @@
 // preview shows the text filled in for an example lead.
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { MessageCircle, Mail, RotateCcw, CopyPlus, Save } from "lucide-vue-next";
+import { MessageCircle, Mail, RotateCcw, CopyPlus, Save, Sparkles } from "lucide-vue-next";
 import { UiModal, UiInput, UiButton } from "@/components/ui";
 import { useAuthStore } from "@/stores/auth";
 import { fillLeadTemplate } from "./leadStatus";
@@ -21,6 +21,8 @@ const props = defineProps({
   // Text used when a field is empty (category: the defaults; default: the built-in).
   fallback: { type: Object, default: () => ({}) },
   placeholders: { type: Object, default: () => ({}) },
+  // Ready-made sets ("Sistem order (B2B)", "Website (UMKM)") to start from.
+  presets: { type: Array, default: () => [] },
   company: { type: String, default: "" },
   companyWebsite: { type: String, default: "" },
   saving: { type: Boolean, default: false },
@@ -77,6 +79,8 @@ const preview = computed(() => {
   };
 });
 
+const usePreset = (preset) => (form.value = Object.fromEntries(FIELDS.map((f) => [f, preset[f] || ""])));
+
 const copyFallback = () => (form.value = Object.fromEntries(FIELDS.map((f) => [f, form.value[f]?.trim() ? form.value[f] : props.fallback?.[f] || ""])));
 const resetToFallback = () => (form.value = Object.fromEntries(FIELDS.map((f) => [f, props.fallback?.[f] || ""])));
 
@@ -104,6 +108,14 @@ const emptyHint = computed(() => (props.mode === "category" ? t("leads.templates
           </button>
         </div>
         <p class="text-ui-cap text-ui-faint mt-1.5">{{ $t("leads.templates.placeholdersHint") }}</p>
+      </div>
+
+      <div v-if="presets.length">
+        <p class="text-ui-cap font-medium text-ui-muted mb-1.5">{{ $t("leads.templates.presets") }}</p>
+        <div class="flex flex-wrap gap-1.5">
+          <UiButton v-for="p in presets" :key="p.key" size="sm" variant="secondary" :icon="Sparkles" @click="usePreset(p)">{{ p.label }}</UiButton>
+        </div>
+        <p class="text-ui-cap text-ui-faint mt-1.5">{{ $t("leads.templates.presetsHint") }}</p>
       </div>
 
       <div ref="fieldsEl" class="space-y-4" @focusin="onFocus">

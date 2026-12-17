@@ -31,7 +31,7 @@
   },
   "list": {
     "title": "Leads Finder",
-    "subtitle": "Prospects from Google Maps, prioritising those without a website",
+    "subtitle": "Distributor and maritime prospects that need order and procurement systems",
     "searchPlaceholder": "Search name, phone, address, notes...",
     "allStatuses": "All statuses",
     "allCategories": "All categories",
@@ -117,7 +117,9 @@
     "empty": "No data yet",
     "withEmail": "With email",
     "scrollMore": "{total} items · scroll to load more",
-    "reviewCount": "{count} reviews"
+    "reviewCount": "{count} reviews",
+    "trendPriority": "Matching priority",
+    "newPriority": "New, matching priority"
   },
   "search": {
     "title": "Search & Settings",
@@ -260,11 +262,13 @@
     "ownTemplate": "This category has its own message template",
     "usesDefault": "Uses the default message template — click to make one",
     "sample": {
-      "name": "Bright Smile Clinic",
-      "category": "Dental Clinic",
-      "location": "South Jakarta",
-      "address": "1 Example St."
-    }
+      "name": "PT Samudra Marine Supply",
+      "category": "Ship Chandler / Ship Supplies",
+      "location": "Tanjung Priok",
+      "address": "Jl. Example No. 1"
+    },
+    "presets": "Use a sample",
+    "presetsHint": "Fills every field with sample text; adjust as needed, then save."
   },
   "export": {
     "button": "Export",
@@ -282,15 +286,15 @@
   },
   "provider": {
     "title": "Search source",
-    "apify": "Google Maps · SMEs",
-    "serper": "Google Search · B2B",
+    "apify": "Google Maps · Distributors",
+    "serper": "Google Search · Maritime B2B",
     "short": {
       "apify": "Google Maps",
       "serper": "Google Search"
     },
     "hint": {
-      "apify": "Local businesses listed on Google Maps (clinics, workshops, shops). Uses Apify's free monthly credit.",
-      "serper": "B2B/niche companies (distributors, suppliers) from Google Search results. Serper's free quota is one-time per account."
+      "apify": "Distributors listed on Google Maps (tools, chemicals, food & beverage, etc.). Uses Apify's free monthly credit.",
+      "serper": "Maritime suppliers, shipyards and shipping lines from Google Search results. Serper's free quota is one-time per account."
     }
   },
   "serper": {
@@ -315,5 +319,34 @@
     "quotaWarning": "The plan of {queries} searches exceeds the remaining Serper free quota ({remaining}). The search will stop when it runs out. Deactivate some categories/areas to fit.",
     "categoriesHint": "Keywords searched on Google, e.g. \"marine safety equipment distributor\".",
     "locationsHint": "City/area, e.g. \"Tanjung Priok\" or \"Cilegon\"."
+  },
+  "priority": {
+    "title": "Follow-up priority",
+    "subtitle": "Decides which leads come first in the Report and in the Leads list order. Change it whenever the pitch changes.",
+    "websiteLabel": "Website",
+    "contactLabel": "Contact",
+    "website": {
+      "any": "Ignore website",
+      "without": "No website yet",
+      "with": "Has a website"
+    },
+    "contact": {
+      "any": "Any",
+      "phone": "Has a phone number",
+      "email": "Has an email"
+    },
+    "saved": "Lead priority saved",
+    "hint": {
+      "base": "New, not contacted yet",
+      "website": {
+        "without": "no website yet",
+        "with": "has a website"
+      },
+      "contact": {
+        "phone": "has a phone number",
+        "email": "has an email"
+      },
+      "order": "most reviewed first"
+    }
   }
 }

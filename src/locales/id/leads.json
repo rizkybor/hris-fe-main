@@ -31,7 +31,7 @@
   },
   "list": {
     "title": "Pencari Leads",
-    "subtitle": "Calon klien dari Google Maps, prioritas yang belum punya website",
+    "subtitle": "Calon klien distributor & maritim yang butuh sistem order dan procurement",
     "searchPlaceholder": "Cari nama, telepon, alamat, catatan...",
     "allStatuses": "Semua status",
     "allCategories": "Semua kategori",
@@ -117,7 +117,9 @@
     "empty": "Belum ada data",
     "withEmail": "Punya email",
     "scrollMore": "{total} data · scroll untuk memuat lainnya",
-    "reviewCount": "{count} ulasan"
+    "reviewCount": "{count} ulasan",
+    "trendPriority": "Sesuai prioritas",
+    "newPriority": "Baru sesuai prioritas"
   },
   "search": {
     "title": "Pencarian & Pengaturan",
@@ -260,11 +262,13 @@
     "ownTemplate": "Template pesan khusus kategori ini",
     "usesDefault": "Memakai template pesan default — klik untuk membuat khusus",
     "sample": {
-      "name": "Klinik Senyum Sehat",
-      "category": "Klinik Gigi",
-      "location": "Jakarta Selatan",
+      "name": "PT Samudra Marine Supply",
+      "category": "Ship Chandler / Perlengkapan Kapal",
+      "location": "Tanjung Priok",
       "address": "Jl. Contoh No. 1"
-    }
+    },
+    "presets": "Pakai contoh",
+    "presetsHint": "Mengisi semua kolom dengan teks contoh; ubah seperlunya lalu simpan."
   },
   "export": {
     "button": "Ekspor",
@@ -282,15 +286,15 @@
   },
   "provider": {
     "title": "Sumber pencarian",
-    "apify": "Google Maps · UMKM",
-    "serper": "Google Search · B2B",
+    "apify": "Google Maps · Distributor",
+    "serper": "Google Search · Maritim B2B",
     "short": {
       "apify": "Google Maps",
       "serper": "Google Search"
     },
     "hint": {
-      "apify": "Usaha lokal yang terdaftar di Google Maps (klinik, bengkel, toko). Memakai kredit gratis bulanan Apify.",
-      "serper": "Perusahaan B2B/niche (distributor, supplier) dari hasil Google Search. Kuota gratis Serper hanya sekali per akun."
+      "apify": "Distributor yang terdaftar di Google Maps (alat teknik, bahan kimia, makanan & minuman, dst.). Memakai kredit gratis bulanan Apify.",
+      "serper": "Supplier, galangan, dan pelayaran di sektor maritim dari hasil Google Search. Kuota gratis Serper hanya sekali per akun."
     }
   },
   "serper": {
@@ -315,5 +319,34 @@
     "quotaWarning": "Rencana {queries} pencarian melebihi sisa kuota gratis Serper ({remaining}). Pencarian akan berhenti saat kuota habis. Untuk muat, nonaktifkan sebagian kategori/area.",
     "categoriesHint": "Kata kunci yang dicari di Google, mis. \"distributor alat keselamatan kapal\".",
     "locationsHint": "Kota/kawasan, mis. \"Tanjung Priok\" atau \"Cilegon\"."
+  },
+  "priority": {
+    "title": "Prioritas follow-up",
+    "subtitle": "Menentukan lead mana yang didahulukan di Laporan dan urutan awal Daftar Leads. Ubah kapan saja saat arah penawaran berubah.",
+    "websiteLabel": "Website",
+    "contactLabel": "Kontak",
+    "website": {
+      "any": "Abaikan website",
+      "without": "Belum punya website",
+      "with": "Sudah punya website"
+    },
+    "contact": {
+      "any": "Semua",
+      "phone": "Punya nomor telepon",
+      "email": "Punya email"
+    },
+    "saved": "Prioritas leads disimpan",
+    "hint": {
+      "base": "Baru, belum dihubungi",
+      "website": {
+        "without": "belum punya website",
+        "with": "sudah punya website"
+      },
+      "contact": {
+        "phone": "punya nomor telepon",
+        "email": "punya email"
+      },
+      "order": "ulasan terbanyak dulu"
+    }
   }
 }

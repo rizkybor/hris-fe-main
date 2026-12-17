@@ -2,7 +2,7 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { Play, Square, Wallet, ListChecks, Plus, Trash2, Info, MailSearch, MessageSquareText, Gauge } from "lucide-vue-next";
-import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch, UiChips } from "@/components/ui";
+import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEmpty, UiInput, UiSwitch, UiChips, UiSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadApifySettings from "@/components/admin/leads/LeadApifySettings.vue";
 import LeadSerperSettings from "@/components/admin/leads/LeadSerperSettings.vue";
@@ -188,6 +188,30 @@ async function deleteTarget(kind, item) {
   }
 }
 
+// --- Priority rule (report "Prioritas follow-up" + the list's default order) -----------
+const priority = ref({ website: "any", contact: "any" });
+watch(() => settings.value.priority, (p) => p && (priority.value = { ...p }), { immediate: true });
+const priorityWebsiteOptions = computed(() => ["any", "without", "with"].map((v) => ({ value: v, label: t(`leads.priority.website.${v}`) })));
+const priorityContactOptions = computed(() => ["any", "phone", "email"].map((v) => ({ value: v, label: t(`leads.priority.contact.${v}`) })));
+const savingPriority = ref(false);
+async function savePriority() {
+  const current = settings.value.priority || {};
+  if (current.website === priority.value.website && current.contact === priority.value.contact) return;
+  savingPriority.value = true;
+  try {
+    // Await first: spreading settings before the await could bring back a
+    // copy from before the settings finished loading (losing the templates).
+    const rule = await store.savePriority(priority.value);
+    settings.value = { ...settings.value, priority: rule };
+    toast.success(t("leads.priority.saved"));
+  } catch (err) {
+    priority.value = { ...current };
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    savingPriority.value = false;
+  }
+}
+
 // --- Message templates (WhatsApp / email) ----------------------------------------------
 const TEMPLATE_FIELDS = ["wa_template", "email_subject", "email_template"];
 const templates = computed(() => settings.value.message_templates || { defaults: {}, built_in: {}, placeholders: {}, company: "" });
@@ -343,6 +367,14 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
       </UiTable>
     </UiCard>
 
+    <!-- Which leads count as priority -->
+    <UiCard v-if="canSetting" :title="$t('leads.priority.title')" :subtitle="$t('leads.priority.subtitle')">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <UiSelect v-model="priority.website" :options="priorityWebsiteOptions" :label="$t('leads.priority.websiteLabel')" :disabled="savingPriority" @update:model-value="savePriority" />
+        <UiSelect v-model="priority.contact" :options="priorityContactOptions" :label="$t('leads.priority.contactLabel')" :disabled="savingPriority" @update:model-value="savePriority" />
+      </div>
+    </UiCard>
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Categories -->
       <UiCard :title="$t('leads.settings.categories')" :padded="false">
@@ -459,6 +491,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
       :value="templateModal.value"
       :fallback="templateModal.fallback"
       :placeholders="templates.placeholders"
+      :presets="templates.presets || []"
       :company="templates.company"
       :company-website="templates.company_website"
       :saving="savingTemplate"
