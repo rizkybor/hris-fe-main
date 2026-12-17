@@ -455,6 +455,7 @@
       "subscription": "Subscriptions",
       "maintenance": "Maintenance",
       "screening": "Client Screening",
+      "social": "Social Content",
       "backup": "Database Backup",
       "history": "History",
       "serverStorage": "Server Lists",
@@ -542,7 +543,9 @@
       "taskScopeEdit": "Task Scope Edit",
       "taskScopeList": "Task Scope List",
       "upcomingTasks": "Upcoming Tasks",
-      "accountStatus": "Activate/Deactivate Account"
+      "accountStatus": "Activate/Deactivate Account",
+      "publish": "Publish",
+      "setting": "Settings"
     }
   }
 }

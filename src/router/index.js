@@ -24,6 +24,7 @@ import licenseManagerRoutes from './licenseManager';
 import filesCompanyRoutes from './filesCompany';
 import clientsRoutes from './client';
 import leadRoutes from './lead';
+import socialRoutes from './social';
 import subscriptionRoutes from './subscription';
 import maintenanceRoutes from './maintenance';
 import screeningRoutes from './screening';
@@ -92,6 +93,7 @@ const router = createRouter({
         ...filesCompanyRoutes,
         ...clientsRoutes,
         ...leadRoutes,
+        ...socialRoutes,
         ...subscriptionRoutes,
         ...maintenanceRoutes,
         ...screeningRoutes,
