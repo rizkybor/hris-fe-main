@@ -23,6 +23,8 @@ export const useAuthStore = defineStore("auth", {
         token: Cookies.get('token') || null,
         loading: false,
         error: null,
+        // HTTP status of the last failed sign-in, so the login page can title the error right.
+        errorStatus: null,
         success: null,
     }),
     getters: {
@@ -32,6 +34,7 @@ export const useAuthStore = defineStore("auth", {
         async login(credentials) {
             this.loading = true
             this.error = null
+            this.errorStatus = null
 
             try {
                 const response = await withMinDuration(axiosInstance.post('/login', credentials), MIN_LOGIN_LOADING_MS)
@@ -49,6 +52,7 @@ export const useAuthStore = defineStore("auth", {
                 try { localStorage.removeItem('sidebar-collapsed-sections') } catch { /* storage unavailable */ }
                 router.push({ name: 'admin.dashboard' })
             } catch (error) {
+                this.errorStatus = error?.response?.status ?? null
                 this.error = handleError(error)
             } finally {
                 this.loading = false
