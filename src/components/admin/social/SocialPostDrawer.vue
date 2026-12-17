@@ -79,6 +79,34 @@ const wantsFb = computed(() => form.value.targets?.includes("facebook"));
 const items = computed(() => media.value.filter((m) => m.role === "item"));
 const videos = computed(() => items.value.filter((m) => m.type === "video"));
 const hasCover = computed(() => media.value.some((m) => m.role === "cover"));
+const coverMedia = computed(() => media.value.find((m) => m.role === "cover") || null);
+
+// Only Reels have a cover. With the video plus an image (e.g. cover.png from
+// the Drive folder) the image becomes the cover automatically, preferring one
+// named cover/sampul/thumbnail; without an image the cover comes from a
+// second in the video. Same rule as the API.
+const COVER_NAME = /cover|sampul|thumbnail/i;
+watch(
+  () => [form.value?.format, media.value.map((m) => `${m.key}:${m.role}:${m.type}`).join("|")],
+  () => {
+    if (!form.value) return;
+    if (form.value.format !== "reels") {
+      if (media.value.some((m) => m.role === "cover")) media.value = media.value.map((m) => (m.role === "cover" ? { ...m, role: "item" } : m));
+      return;
+    }
+    if (media.value.some((m) => m.role === "cover")) return;
+    const list = media.value.filter((m) => m.role === "item");
+    const images = list.filter((m) => m.type === "image");
+    if (!images.length || list.filter((m) => m.type === "video").length !== 1) return;
+    const pick = images.find((m) => COVER_NAME.test(m.name || "")) || images[0];
+    media.value = media.value.map((m) => (m === pick ? { ...m, role: "cover" } : m));
+  }
+);
+
+// "Use a second of the video" instead: drop the cover image from the post.
+function useVideoSecond() {
+  media.value = media.value.filter((m) => m.role !== "cover");
+}
 const captionLength = computed(() => [...(form.value.caption || "")].length);
 const hashtagCount = computed(() => (form.value.caption || "").match(/#[\p{L}\p{N}_]+/gu)?.length || 0);
 const sec = (m) => (m.duration_ms != null ? m.duration_ms / 1000 : null);
@@ -267,7 +295,16 @@ const title = computed(() => (!props.post ? t("social.compose.newTitle") : edita
 
       <div v-if="form.format === 'reels'" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
         <UiInput v-if="!hasCover" v-model="form.cover_seconds" :label="$t('social.compose.coverSeconds')" placeholder="1,3" :hint="$t('social.compose.coverSecondsHint')" />
-        <p v-else class="text-ui-cap text-ui-muted sm:pt-7">{{ $t("social.compose.coverFromImage") }}</p>
+        <div v-else>
+          <p class="block text-ui-small font-medium text-ui-ink mb-1.5">{{ $t("social.compose.coverLabel") }}</p>
+          <div class="flex items-center gap-3 rounded-ui-card border border-ui-line p-2">
+            <img v-if="coverMedia?.preview" :src="coverMedia.preview" alt="" referrerpolicy="no-referrer" @error="(e) => (e.target.style.opacity = 0)" class="w-10 h-[72px] rounded object-cover bg-ui-subtle shrink-0" />
+            <div class="min-w-0">
+              <p class="text-ui-small text-ui-ink truncate">{{ $t("social.compose.coverFromImageName", { name: coverMedia?.name || "" }) }}</p>
+              <button type="button" class="text-ui-cap text-ui-accent hover:underline" @click="useVideoSecond">{{ $t("social.compose.coverUseSecond") }}</button>
+            </div>
+          </div>
+        </div>
         <div class="rounded-ui-card border border-ui-line px-3.5 py-2.5 sm:mt-6">
           <UiSwitch v-model="form.share_to_feed" :label="$t('social.compose.shareToFeed')" />
         </div>

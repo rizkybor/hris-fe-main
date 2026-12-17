@@ -106,8 +106,7 @@
     "titleLabel": "Judul / kode konten",
     "titlePlaceholder": "mis. F3 · Cara kami bekerja",
     "coverSeconds": "Sampul dari detik ke-",
-    "coverSecondsHint": "Kosongkan untuk frame pertama, atau tandai gambar sebagai Sampul (★).",
-    "coverFromImage": "Sampul memakai gambar yang ditandai ★.",
+    "coverSecondsHint": "Kosongkan untuk frame pertama. Ada gambar sampul (mis. cover.png) di folder? Tambahkan ke media, otomatis dipakai sebagai sampul.",
     "shareToFeed": "Tampilkan juga di grid Feed",
     "notes": "Catatan internal (opsional)",
     "notesPlaceholder": "mis. Sematkan setelah tayang. Jangan tambah musik dari aplikasi.",
@@ -124,7 +123,10 @@
     "reelsRatio": "Video tidak 9:16 — tetap bisa diposting, tapi Reels terlihat terbaik di 1080×1920.",
     "storyNeedsMedia": "Story membutuhkan minimal 1 gambar/video.",
     "storyVideoMax": "Video Story maksimal 60 detik per frame.",
-    "storyNoCaption": "Story tidak memakai caption; stiker, tautan, dan musik ditambahkan manual dari aplikasi bila perlu."
+    "storyNoCaption": "Story tidak memakai caption; stiker, tautan, dan musik ditambahkan manual dari aplikasi bila perlu.",
+    "coverLabel": "Sampul Reels",
+    "coverFromImageName": "Dari gambar {name}",
+    "coverUseSecond": "Pakai detik video saja"
   },
   "settings": {
     "title": "Pengaturan Konten Sosial",
