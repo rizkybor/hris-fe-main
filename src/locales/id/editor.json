@@ -38,7 +38,9 @@
     "deleteCol": "Hapus kolom ini",
     "deleteTable": "Hapus tabel",
     "columnColor": "Warna kolom",
-    "rowColor": "Warna baris"
+    "rowColor": "Warna baris",
+    "showBorders": "Tampilkan garis tabel",
+    "hideBorders": "Sembunyikan garis tabel (garis putus-putus hanya tampil di editor)"
   },
   "colors": {
     "none": "Tanpa warna",
@@ -67,5 +69,15 @@
     "show": "Tampilkan",
     "loadFailed": "Rekap gagal dimuat.",
     "retry": "Coba lagi"
+  },
+  "spacing": {
+    "label": "Spasi",
+    "title": "Spasi baris & jarak antar paragraf (paragraf yang dipilih)",
+    "line": "Spasi baris",
+    "after": "Jarak setelah paragraf",
+    "afterNone": "Rapat (tanpa jarak)",
+    "afterSmall": "Sedang",
+    "afterLarge": "Lebar",
+    "default": "Bawaan"
   }
 }

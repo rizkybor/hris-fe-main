@@ -27,6 +27,8 @@ import {
   ImagePlus,
   Loader2,
   Workflow,
+  Grid3x3,
+  SquareDashed,
 } from "lucide-vue-next";
 
 import { useAlertModalStore } from "@/stores/alertModal";
@@ -49,6 +51,8 @@ const tablePopoverOpen = ref(false);
 const tableRows = ref(3);
 const tableCols = ref(3);
 const inTable = ref(false);
+// Whether the table holding the cursor is borderless (data-borders="none").
+const tableBorderless = ref(false);
 const colorPopoverOpen = ref(false);
 const rowColorPopoverOpen = ref(false);
 let savedSelection = null;
@@ -171,7 +175,9 @@ const trackSelection = () => {
   if (!selection || selection.rangeCount === 0 || !editorRef.value) return;
   if (editorRef.value.contains(selection.anchorNode)) {
     savedSelection = selection.getRangeAt(0).cloneRange();
-    inTable.value = !!closestCell(selection.anchorNode);
+    const cell = closestCell(selection.anchorNode);
+    inTable.value = !!cell;
+    tableBorderless.value = cell?.closest("table")?.dataset.borders === "none";
   }
 };
 
@@ -234,6 +240,72 @@ const exec = (command, value = null) => {
 };
 
 const setFormatBlock = (tag) => exec("formatBlock", tag);
+
+// Spacing menu (like Word's "Line and paragraph spacing"): line height and
+// the gap after each selected paragraph, stored as inline styles that the
+// PDF honours. An empty value goes back to the document's default.
+const SPACING_LINE = ["1", "1.15", "1.5", "2"];
+const SPACING_AFTER = [
+  { label: "editor.spacing.afterNone", value: "0pt" },
+  { label: "editor.spacing.afterSmall", value: "6pt" },
+  { label: "editor.spacing.afterLarge", value: "12pt" },
+];
+const BLOCK_SELECTOR = "p, div, li, h1, h2, h3, h4, blockquote";
+
+const selectedBlocks = () => {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !editorRef.value?.contains(selection.anchorNode)) return [];
+  const root = editorRef.value;
+  const range = selection.getRangeAt(0);
+  const blocks = Array.from(root.querySelectorAll(BLOCK_SELECTOR)).filter(
+    (el) => range.intersectsNode(el) && !el.querySelector(BLOCK_SELECTOR)
+  );
+  // Text typed straight into the editor (the first line usually) has no
+  // paragraph around it: wrap each selected loose run in a <p> so it can
+  // carry the spacing too. Runs are collected before any DOM change.
+  const runs = [];
+  let run = null;
+  Array.from(root.childNodes).forEach((node) => {
+    if (node.nodeType === Node.ELEMENT_NODE && node.matches(`${BLOCK_SELECTOR}, table, ul, ol, hr`)) {
+      run = null;
+      return;
+    }
+    if (!run) runs.push((run = []));
+    run.push(node);
+  });
+  runs
+    .filter((nodes) => nodes.some((n) => range.intersectsNode(n)) && nodes.some((n) => n.textContent.trim() || n.nodeName === "IMG"))
+    .forEach((nodes) => {
+      const para = document.createElement("p");
+      nodes[0].before(para);
+      nodes.forEach((n) => para.appendChild(n));
+      blocks.push(para);
+    });
+  if (blocks.length) return blocks;
+  // Loose text (e.g. straight inside a table cell): style its cell, or
+  // wrap it in a paragraph first.
+  const cell = closestCell(selection.anchorNode);
+  if (cell) return [cell];
+  document.execCommand("formatBlock", false, "<p>");
+  const node = window.getSelection()?.anchorNode;
+  const el = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+  const block = el?.closest?.(BLOCK_SELECTOR);
+  return block && editorRef.value.contains(block) ? [block] : [];
+};
+
+const applySpacing = (choice, select) => {
+  if (select) select.value = "";
+  if (props.disabled || !choice) return;
+  editorRef.value?.focus();
+  restoreSelection();
+  const [kind, value] = choice.split(":");
+  const property = kind === "line" ? "lineHeight" : "marginBottom";
+  selectedBlocks().forEach((el) => {
+    el.style[property] = value === "default" ? "" : value;
+    if (!el.getAttribute("style")) el.removeAttribute("style");
+  });
+  onInput();
+};
 
 const imageInput = ref(null);
 const uploadingImage = ref(false);
@@ -384,6 +456,17 @@ const deleteColumn = () => {
   ctx.table.querySelectorAll("tr").forEach((row) => {
     row.children[ctx.cellIndex]?.remove();
   });
+  onInput();
+};
+
+// Lines on/off per table: the PDF prints a borderless table without lines
+// (layout only); the editor still shows faint dashed guides for it.
+const toggleTableBorders = () => {
+  const ctx = getTableContext();
+  if (!ctx) return;
+  if (ctx.table.dataset.borders === "none") delete ctx.table.dataset.borders;
+  else ctx.table.dataset.borders = "none";
+  tableBorderless.value = ctx.table.dataset.borders === "none";
   onInput();
 };
 
@@ -558,6 +641,21 @@ const FORMAT_OPTIONS = [
       >
         <option v-for="opt in FORMAT_OPTIONS" :key="opt.value" :value="opt.value">{{ t(opt.label) }}</option>
       </select>
+      <select
+        @change="applySpacing($event.target.value, $event.target)"
+        class="text-ui-cap border border-ui-line rounded-md px-1.5 py-1 bg-ui-surface text-ui-text cursor-pointer transition-colors hover:border-ui-line-strong focus:outline-none focus:ring-1 focus:ring-ui-accent focus:border-ui-accent mr-1"
+        :title="t('editor.spacing.title')"
+      >
+        <option value="">{{ t("editor.spacing.label") }}</option>
+        <optgroup :label="t('editor.spacing.line')">
+          <option v-for="v in SPACING_LINE" :key="v" :value="`line:${v}`">{{ v === "1" ? "1.0" : v }}</option>
+          <option value="line:default">{{ t("editor.spacing.default") }}</option>
+        </optgroup>
+        <optgroup :label="t('editor.spacing.after')">
+          <option v-for="opt in SPACING_AFTER" :key="opt.value" :value="`after:${opt.value}`">{{ t(opt.label) }}</option>
+          <option value="after:default">{{ t("editor.spacing.default") }}</option>
+        </optgroup>
+      </select>
 
       <template v-for="(group, gi) in TOOLBAR_GROUPS" :key="gi">
         <span class="w-px h-5 bg-ui-line mx-0.5" />
@@ -714,6 +812,17 @@ const FORMAT_OPTIONS = [
           class="p-1.5 rounded-md hover:bg-ui-bad-soft text-ui-bad transition-colors"
         >
           <Columns3 class="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          :title="tableBorderless ? t('editor.table.showBorders') : t('editor.table.hideBorders')"
+          :aria-pressed="tableBorderless"
+          @mousedown.prevent="toggleTableBorders"
+          class="p-1.5 rounded-md hover:bg-ui-hover text-ui-text transition-colors"
+          :class="tableBorderless ? 'bg-ui-hover' : ''"
+        >
+          <SquareDashed v-if="!tableBorderless" class="w-4 h-4" />
+          <Grid3x3 v-else class="w-4 h-4" />
         </button>
         <button
           type="button"
@@ -933,5 +1042,10 @@ const FORMAT_OPTIONS = [
   border: 1px solid #dcdedd;
   padding: 0.375rem 0.5rem;
   min-width: 1.5rem;
+}
+/* Borderless table: no lines in the PDF, faint dashed guides here. */
+.rich-text-editor :deep(table[data-borders="none"] td),
+.rich-text-editor :deep(table[data-borders="none"] th) {
+  border: 1px dashed #e5e7eb;
 }
 </style>
