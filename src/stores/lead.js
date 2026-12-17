@@ -187,6 +187,12 @@ export const useLeadStore = defineStore("leads", {
     },
 
     // Default WhatsApp/email text (categories without their own).
+    async savePriority(rule) {
+      const response = await axiosInstance.put("/leads/settings/priority", rule);
+      this.settings = { ...this.settings, priority: response.data.data };
+      return response.data.data;
+    },
+
     async saveMessageTemplates(data) {
       const response = await axiosInstance.put("/leads/settings/message-templates", data);
       this.settings = { ...this.settings, message_templates: response.data.data };
