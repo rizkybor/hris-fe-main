@@ -59,8 +59,8 @@ export const useSocialStore = defineStore("social", {
       return response.data.data;
     },
 
-    async importSheet(url) {
-      const response = await axiosInstance.post("/social/import", { url }, { timeout: 300000 });
+    async importSheet(url, keys = null) {
+      const response = await axiosInstance.post("/social/import", keys ? { url, keys } : { url }, { timeout: 300000 });
       return response.data;
     },
 

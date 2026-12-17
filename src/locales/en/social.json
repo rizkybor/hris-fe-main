@@ -227,7 +227,16 @@
     "note": "\"Already posted\" rows become archive entries. Other rows become drafts with their planned date — nothing is posted automatically.",
     "run": "Import {n} rows",
     "doneTitle": "{n} posts imported",
-    "doneBody": "{skipped} rows skipped because they were imported before."
+    "doneBody": "{skipped} rows skipped because they were imported before.",
+    "selected": "{n} of {total} new rows selected",
+    "pick": {
+      "label": "Pick:",
+      "all": "All",
+      "draft": "Drafts",
+      "published": "Already posted",
+      "cancelled": "Cancelled",
+      "none": "Clear"
+    }
   },
   "google": {
     "title": "Google Drive",

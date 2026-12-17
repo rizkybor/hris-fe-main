@@ -227,7 +227,16 @@
     "note": "Baris \"Sudah tayang\" masuk sebagai arsip. Baris lain menjadi draft dengan rencana tanggalnya — tidak ada yang terposting otomatis.",
     "run": "Import {n} baris",
     "doneTitle": "{n} posting berhasil diimport",
-    "doneBody": "{skipped} baris dilewati karena sudah pernah diimport."
+    "doneBody": "{skipped} baris dilewati karena sudah pernah diimport.",
+    "selected": "{n} dari {total} baris baru dipilih",
+    "pick": {
+      "label": "Pilih:",
+      "all": "Semua",
+      "draft": "Draft",
+      "published": "Sudah tayang",
+      "cancelled": "Dibatalkan",
+      "none": "Kosongkan"
+    }
   },
   "google": {
     "title": "Google Drive",
