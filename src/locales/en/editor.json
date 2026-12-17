@@ -38,7 +38,9 @@
     "deleteCol": "Delete current column",
     "deleteTable": "Delete table",
     "columnColor": "Column color",
-    "rowColor": "Row color"
+    "rowColor": "Row color",
+    "showBorders": "Show table borders",
+    "hideBorders": "Hide table borders (dashed guides only show in the editor)"
   },
   "colors": {
     "none": "No color",
@@ -67,5 +69,15 @@
     "show": "Show",
     "loadFailed": "Couldn't load the recap.",
     "retry": "Try again"
+  },
+  "spacing": {
+    "label": "Spacing",
+    "title": "Line & paragraph spacing (selected paragraphs)",
+    "line": "Line spacing",
+    "after": "Space after paragraph",
+    "afterNone": "Tight (no space)",
+    "afterSmall": "Medium",
+    "afterLarge": "Large",
+    "default": "Default"
   }
 }
