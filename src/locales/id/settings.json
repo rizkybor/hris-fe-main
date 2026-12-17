@@ -455,6 +455,7 @@
       "subscription": "Langganan",
       "maintenance": "Maintenance",
       "screening": "Screening Klien",
+      "social": "Konten Sosial",
       "backup": "Cadangan Database",
       "history": "Riwayat",
       "serverStorage": "Daftar Server",
@@ -542,7 +543,9 @@
       "taskScopeEdit": "Ubah Lingkup Tugas",
       "taskScopeList": "Daftar Lingkup Tugas",
       "upcomingTasks": "Tugas Mendatang",
-      "accountStatus": "Aktifkan/Nonaktifkan Akun"
+      "accountStatus": "Aktifkan/Nonaktifkan Akun",
+      "publish": "Posting",
+      "setting": "Pengaturan"
     }
   }
 }
