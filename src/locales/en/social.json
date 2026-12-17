@@ -106,8 +106,7 @@
     "titleLabel": "Title / content code",
     "titlePlaceholder": "e.g. F3 · How we work",
     "coverSeconds": "Cover from second",
-    "coverSecondsHint": "Leave empty for the first frame, or mark an image as Cover (★).",
-    "coverFromImage": "The cover uses the image marked ★.",
+    "coverSecondsHint": "Leave empty for the first frame. Have a cover image (e.g. cover.png) in the folder? Add it to the media and it becomes the cover.",
     "shareToFeed": "Also show in the Feed grid",
     "notes": "Internal notes (optional)",
     "notesPlaceholder": "e.g. Pin after posting. Don't add music in the app.",
@@ -124,7 +123,10 @@
     "reelsRatio": "The video isn't 9:16 — it can still be posted, but Reels look best at 1080×1920.",
     "storyNeedsMedia": "A Story needs at least 1 image/video.",
     "storyVideoMax": "Story videos are limited to 60 seconds per frame.",
-    "storyNoCaption": "Stories have no caption; add stickers, links or music by hand in the app if needed."
+    "storyNoCaption": "Stories have no caption; add stickers, links or music by hand in the app if needed.",
+    "coverLabel": "Reels cover",
+    "coverFromImageName": "From image {name}",
+    "coverUseSecond": "Use a video second instead"
   },
   "settings": {
     "title": "Social Content Settings",
