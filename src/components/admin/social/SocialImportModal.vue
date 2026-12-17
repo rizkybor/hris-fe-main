@@ -9,7 +9,8 @@ import { errorMessage } from "@/helpers/errorHelper";
 import { socialStatusTone, socialDateTime } from "./socialStatus";
 
 // One-time import of the old "Content Calendar" Google Sheet. Rows already
-// imported are skipped, nothing is scheduled automatically.
+// imported are skipped, nothing is scheduled automatically. Each new row has
+// a checkbox (all picked by default) so only the wanted rows come over.
 const open = defineModel("open", { type: Boolean, default: false });
 const emit = defineEmits(["imported"]);
 const { t } = useI18n();
@@ -22,6 +23,8 @@ const error = ref("");
 const loading = ref(false);
 const importing = ref(false);
 const result = ref(null);
+// Keys of the rows picked for import.
+const selected = ref(new Set());
 
 watch(open, (v) => {
   if (v) {
@@ -36,6 +39,7 @@ async function loadPreview() {
   loading.value = true;
   try {
     preview.value = await store.previewImport(url.value.trim());
+    selected.value = new Set(newRows.value.map((r) => r.key));
   } catch (err) {
     preview.value = null;
     error.value = err?.response?.data?.errors?.url?.[0] || errorMessage(err, "");
@@ -47,7 +51,7 @@ async function loadPreview() {
 async function runImport() {
   importing.value = true;
   try {
-    const res = await store.importSheet(url.value.trim());
+    const res = await store.importSheet(url.value.trim(), [...selected.value]);
     result.value = res.data;
     toast.success(res.message);
     emit("imported");
@@ -59,6 +63,28 @@ async function runImport() {
 }
 
 const rows = computed(() => preview.value?.rows || []);
+const newRows = computed(() => rows.value.filter((r) => !r.exists));
+const selectedCount = computed(() => newRows.value.filter((r) => selected.value.has(r.key)).length);
+const allSelected = computed(() => newRows.value.length > 0 && selectedCount.value === newRows.value.length);
+
+function toggleRow(r) {
+  if (r.exists) return;
+  const next = new Set(selected.value);
+  next.has(r.key) ? next.delete(r.key) : next.add(r.key);
+  selected.value = next;
+}
+
+// Quick picks: everything, nothing, or only one status (replaces the selection).
+function pick(status) {
+  selected.value = new Set(newRows.value.filter((r) => status === "all" || r.status === status).map((r) => r.key));
+}
+const QUICK_PICKS = [
+  { value: "all", label: "social.import.pick.all" },
+  { value: "draft", label: "social.import.pick.draft" },
+  { value: "published", label: "social.import.pick.published" },
+  { value: "cancelled", label: "social.import.pick.cancelled" },
+  { value: "none", label: "social.import.pick.none" },
+];
 </script>
 
 <template>
@@ -85,9 +111,26 @@ const rows = computed(() => preview.value?.rows || []);
           <UiBadge tone="outline" dot>{{ $t("social.import.summary.cancelled", { n: preview.summary.cancelled }) }}</UiBadge>
           <UiBadge v-if="preview.summary.total - preview.summary.new" tone="outline">{{ $t("social.import.summary.existing", { n: preview.summary.total - preview.summary.new }) }}</UiBadge>
         </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <label class="flex items-center gap-2 cursor-pointer text-ui-small font-medium text-ui-ink">
+            <input type="checkbox" class="w-4 h-4 rounded accent-[rgb(var(--ui-ink))]" :checked="allSelected" :indeterminate.prop="selectedCount > 0 && !allSelected" :disabled="!newRows.length" @change="pick(allSelected ? 'none' : 'all')" />
+            {{ $t("social.import.selected", { n: selectedCount, total: newRows.length }) }}
+          </label>
+          <div class="flex flex-wrap items-center gap-1 text-ui-cap sm:ml-auto">
+            <span class="text-ui-muted mr-0.5">{{ $t("social.import.pick.label") }}</span>
+            <button v-for="q in QUICK_PICKS" :key="q.value" type="button" class="px-2 py-0.5 rounded-md border border-ui-line text-ui-text hover:bg-ui-hover" @click="pick(q.value)">{{ $t(q.label) }}</button>
+          </div>
+        </div>
         <ul class="max-h-[340px] overflow-y-auto divide-y divide-ui-line rounded-ui-card border border-ui-line">
-          <li v-for="r in rows" :key="r.tab + r.scheduled_at + r.title" class="px-3.5 py-2.5 flex items-start gap-3" :class="r.exists ? 'opacity-50' : ''">
-            <div class="flex-1 min-w-0">
+          <li
+            v-for="r in rows"
+            :key="r.key"
+            class="px-3.5 py-2.5 flex items-start gap-3"
+            :class="r.exists ? 'opacity-50' : 'cursor-pointer hover:bg-ui-hover'"
+            @click="toggleRow(r)"
+          >
+            <input type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-[rgb(var(--ui-ink))] shrink-0 pointer-events-none" :checked="r.exists || selected.has(r.key)" :disabled="r.exists" tabindex="-1" :aria-label="r.title" />
+            <div class="flex-1 min-w-0" :class="!r.exists && !selected.has(r.key) ? 'opacity-50' : ''">
               <p class="text-ui-small font-medium text-ui-ink truncate">{{ r.title }}</p>
               <p class="text-ui-cap text-ui-muted">{{ socialDateTime(r.scheduled_at) }} · {{ r.platform }} · {{ $t(`social.formats.${r.format}`) }}<span v-if="!r.drive_folder_url"> · {{ $t("social.import.noFolder") }}</span></p>
             </div>
@@ -102,7 +145,7 @@ const rows = computed(() => preview.value?.rows || []);
     <template #footer="{ close }">
       <div class="flex justify-end gap-2 w-full">
         <UiButton variant="secondary" @click="close">{{ result ? $t("social.compose.close") : $t("common.actions.cancel") }}</UiButton>
-        <UiButton v-if="preview && !result" :icon="Download" :loading="importing" :disabled="!preview.summary.new" @click="runImport">{{ $t("social.import.run", { n: preview.summary.new }) }}</UiButton>
+        <UiButton v-if="preview && !result" :icon="Download" :loading="importing" :disabled="!selectedCount" @click="runImport">{{ $t("social.import.run", { n: selectedCount }) }}</UiButton>
       </div>
     </template>
   </UiModal>

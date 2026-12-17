@@ -1666,6 +1666,10 @@ button:disabled,
   height: 62%;
 }
 
+.h-\[72px\] {
+  height: 72px;
+}
+
 .h-\[73px\] {
   height: 73px;
 }
@@ -7873,10 +7877,6 @@ html {
 
   .sm\:pt-5 {
     padding-top: 1.25rem;
-  }
-
-  .sm\:pt-7 {
-    padding-top: 1.75rem;
   }
 
   .sm\:text-left {
