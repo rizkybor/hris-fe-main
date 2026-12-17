@@ -94,6 +94,11 @@ export const useLeadStore = defineStore("leads", {
       return lead;
     },
 
+    async fetchLead(id) {
+      const response = await axiosInstance.get(`/leads/${id}`);
+      return response.data.data;
+    },
+
     async deleteLead(id) {
       await axiosInstance.delete(`/leads/${id}`);
       this.leadsData.items = this.leadsData.items.filter((l) => l.id !== id);

@@ -2,14 +2,19 @@
 import { ref, watch, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { MapPin, Phone, Globe, Star, MessageCircle, ExternalLink, Save, Handshake, Mail } from "lucide-vue-next";
-import { UiDrawer, UiInput, UiSelect, UiButton, UiBadge } from "@/components/ui";
+import { UiDrawer, UiInput, UiSelect, UiButton, UiBadge, UiChips } from "@/components/ui";
+import CrmActivityPanel from "@/components/admin/crm/CrmActivityPanel.vue";
 import { useLeadStore } from "@/stores/lead";
 import { useToastStore } from "@/stores/toast";
 import { errorMessage } from "@/helpers/errorHelper";
 import { can } from "@/helpers/permissionHelper";
 import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged } from "./leadStatus";
 
-const props = defineProps({ lead: { type: Object, default: null } });
+const props = defineProps({
+  lead: { type: Object, default: null },
+  // "detail" or "activity": which tab opens first.
+  initialTab: { type: String, default: "detail" },
+});
 const open = defineModel("open", { type: Boolean, default: false });
 const emit = defineEmits(["saved", "convert"]);
 
@@ -18,6 +23,11 @@ const store = useLeadStore();
 const toast = useToastStore();
 
 const form = ref({});
+const tab = ref("detail");
+const tabOptions = computed(() => [
+  { value: "detail", label: t("crm.activity.detailTab") },
+  { value: "activity", label: t("crm.activity.tab") },
+]);
 const errors = ref({});
 const saving = ref(false);
 
@@ -31,6 +41,25 @@ watch(
   },
   { immediate: true }
 );
+// Each opening starts on the requested tab.
+watch(
+  () => [props.lead?.id, open.value],
+  () => open.value && (tab.value = props.initialTab),
+  { immediate: true }
+);
+
+// Logging the first contact moves a new lead to "Contacted" on the server:
+// show that here and in the list behind the drawer.
+function onLogged(activity) {
+  const status = activity?.subject?.status;
+  if (!status || status === props.lead.status) return;
+  const updated = { ...props.lead, status, status_changed_at: activity.subject.status_changed_at };
+  const i = store.leadsData.items.findIndex((l) => l.id === updated.id);
+  if (i !== -1) store.leadsData.items[i] = updated;
+  form.value.status = status;
+  toast.info(t("crm.activity.statusMoved"));
+  emit("saved", updated);
+}
 
 const statusOptions = computed(() => leadStatusOptions());
 const canEdit = computed(() => can("leads-edit"));
@@ -80,7 +109,11 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
         <p class="text-ui-cap text-ui-faint pt-1">{{ $t("leads.edit.scrapedNote") }}</p>
       </div>
 
-      <form id="lead-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" @submit.prevent="save">
+      <UiChips v-model="tab" :options="tabOptions" />
+
+      <CrmActivityPanel v-if="tab === 'activity'" :lead-id="lead.id" :can-write="canEdit" compact @logged="onLogged" />
+
+      <form v-show="tab === 'detail'" id="lead-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" @submit.prevent="save">
         <UiSelect v-model="form.status" :options="statusOptions" :label="$t('leads.fields.status')" :hint="statusChanged(lead)?.title || ''" :disabled="!canEdit" :error="err('status')" class="md:col-span-2" />
         <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="7" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
         <UiInput v-model="form.name" :label="$t('leads.fields.name')" required :disabled="!canEdit" :error="err('name')" class="md:col-span-2" />
@@ -95,7 +128,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
     <template #footer="{ close }">
       <div class="flex justify-end gap-2 w-full">
         <UiButton variant="secondary" @click="close">{{ $t("common.actions.cancel") }}</UiButton>
-        <UiButton v-if="canEdit" type="submit" form="lead-edit-form" :icon="Save" :loading="saving">{{ $t("leads.edit.save") }}</UiButton>
+        <UiButton v-if="canEdit && tab === 'detail'" type="submit" form="lead-edit-form" :icon="Save" :loading="saving">{{ $t("leads.edit.save") }}</UiButton>
       </div>
     </template>
   </UiDrawer>

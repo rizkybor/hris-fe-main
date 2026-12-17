@@ -71,4 +71,8 @@ export const DASHBOARD_WIDGET_REGISTRY = {
     titleKey: "dashboard.widgets.maintenance",
     component: defineAsyncComponent(() => import("@/components/admin/dashboard/MaintenanceWidget.vue")),
   },
+  follow_ups: {
+    titleKey: "dashboard.widgets.followUps",
+    component: defineAsyncComponent(() => import("@/components/admin/dashboard/FollowUpsWidget.vue")),
+  },
 };

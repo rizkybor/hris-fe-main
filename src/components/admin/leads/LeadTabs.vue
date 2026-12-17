@@ -1,19 +1,26 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { Settings } from "lucide-vue-next";
 import { UiChips } from "@/components/ui";
 import { can, canOneOf } from "@/helpers/permissionHelper";
+import { useCrmStore } from "@/stores/crm";
 
 // Section switcher shared by the three Leads pages.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const crm = useCrmStore();
+
+// Follow-ups due now (overdue + today) as the tab's count; loaded once.
+const showFollowUps = computed(() => canOneOf(["leads-menu", "leads-list", "clients-menu", "clients-list"]));
+onMounted(() => showFollowUps.value && !crm.followUpsLoaded && crm.fetchFollowUps().catch(() => {}));
 
 const options = computed(() =>
   [
     { value: "admin.leads.dashboard", label: t("leads.tabs.list"), show: canOneOf(["leads-menu", "leads-list"]) },
+    { value: "admin.leads.followups", label: t("crm.page.tab"), show: showFollowUps.value, count: crm.dueCount || null },
     { value: "admin.leads.report", label: t("leads.tabs.report"), show: canOneOf(["leads-menu", "leads-list"]) },
   ].filter((o) => o.show)
 );

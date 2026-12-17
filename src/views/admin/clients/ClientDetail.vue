@@ -23,6 +23,7 @@ import {
   Trash2,
   X,
   Building2,
+  History,
 } from "lucide-vue-next";
 import { UiButton, UiBadge, UiEmpty, UiModal, UiInput } from "@/components/ui";
 import { useClientStore } from "@/stores/client";
@@ -31,6 +32,7 @@ import { getProjectStatusColor } from "@/utils/badgeUtils";
 import { can } from "@/helpers/permissionHelper";
 import { useAlertModalStore } from "@/stores/alertModal";
 import MaintenancePanel from "@/components/admin/maintenance/MaintenancePanel.vue";
+import CrmActivityPanel from "@/components/admin/crm/CrmActivityPanel.vue";
 import { useI18n } from "vue-i18n";
 import { localeTag } from "@/i18n";
 
@@ -171,7 +173,7 @@ const deleteEvaluation = async (id) => {
 // The tab is in the URL (?tab=evaluations) so a reload or shared link opens it.
 const tabState = useListState("client-detail", { tab: "overview" }, { remember: false });
 const activeTab = computed({
-  get: () => (["overview", "evaluations", "projects"].includes(tabState.tab) ? tabState.tab : "overview"),
+  get: () => (["overview", "activities", "evaluations", "projects"].includes(tabState.tab) ? tabState.tab : "overview"),
   set: (v) => (tabState.tab = v),
 });
 
@@ -231,6 +233,7 @@ const todayISO = todayLocal();
           <button
             v-for="tab in [
               { id: 'overview', label: $t('clients.detail.tabs.overview'), icon: Building2 },
+              { id: 'activities', label: $t('crm.activity.tab'), icon: History },
               { id: 'evaluations', label: $t('clients.detail.tabs.evaluations'), icon: Star },
               { id: 'projects', label: $t('clients.detail.tabs.projects'), icon: FolderKanban, count: client.projects?.length || 0 },
             ]"
@@ -350,6 +353,9 @@ const todayISO = todayLocal();
           </section>
         </aside>
       </div>
+
+      <!-- ===== Contact history & follow-ups (CRM) ===== -->
+      <CrmActivityPanel v-else-if="activeTab === 'activities'" :client-id="client.id" :can-write="can('clients-edit')" />
 
       <!-- ===== Rating & Evaluation ===== -->
       <section v-else-if="activeTab === 'evaluations'" class="bg-ui-surface border border-ui-line rounded-ui-card min-w-0">
