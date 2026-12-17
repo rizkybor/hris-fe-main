@@ -12,10 +12,10 @@ export const socialStatusOptions = () => SOCIAL_STATUSES.map((value) => ({ value
 export const socialDateTime = (value) =>
   value ? new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
-/** The time that matters for the row: published, scheduled/planned, else last edit. */
+/** The time that matters for the row: published, scheduled (also while sending or after a failed send), a draft's planned date, else last edit. */
 export const socialWhen = (post) => {
   if (post.published_at) return { label: t("social.list.publishedAt"), value: socialDateTime(post.published_at) };
-  if (post.scheduled_at) return { label: post.status === "scheduled" ? t("social.list.scheduledFor") : t("social.list.plannedFor"), value: socialDateTime(post.scheduled_at) };
+  if (post.scheduled_at) return { label: ["draft", "cancelled"].includes(post.status) ? t("social.list.plannedFor") : t("social.list.scheduledFor"), value: socialDateTime(post.scheduled_at) };
   return { label: t("social.list.updatedAt"), value: socialDateTime(post.updated_at) };
 };
 
