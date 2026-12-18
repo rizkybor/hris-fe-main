@@ -66,7 +66,7 @@ const trendOptions = computed(() => {
 
 // --- Follow-up progress (donut) -------------------------------------------------
 const byStatus = computed(() => report.value?.by_status || []);
-const TONE_COLOR = { neutral: "muted", info: "info", warn: "warn", bad: "bad", ok: "ok" };
+const TONE_COLOR = { neutral: "muted", info: "info", warn: "warn", bad: "bad", ok: "ok", accent: "accent" };
 const statusSeries = computed(() => byStatus.value.map((r) => r.total));
 const statusOptions = computed(() => ({
   ...uiChartBase(),
@@ -77,6 +77,25 @@ const statusOptions = computed(() => ({
   stroke: { colors: [uiColor("surface")] },
   plotOptions: { pie: { donut: { size: "68%" } } },
 }));
+
+// --- Lead quality funnel (leads first contacted in the period) ------------------
+const funnel = computed(() => report.value?.funnel || null);
+const funnelSteps = computed(() => funnel.value?.steps || []);
+const funnelTop = computed(() => Math.max(1, funnelSteps.value[0]?.total || 0));
+const days1 = (v) => (v === null || v === undefined ? "—" : t("leads.funnel.days", { n: v }));
+const funnelStats = computed(() => [
+  { label: t("leads.funnel.qualifiedRate"), value: funnel.value?.qualified_rate === null || funnel.value?.qualified_rate === undefined ? "—" : `${funnel.value.qualified_rate}%` },
+  { label: t("leads.funnel.toQualified"), value: days1(funnel.value?.median_days?.contacted_to_qualified) },
+  { label: t("leads.funnel.toDeal"), value: days1(funnel.value?.median_days?.qualified_to_deal) },
+  { label: t("leads.funnel.lost"), value: funnel.value?.lost ?? 0 },
+]);
+const qualityColumns = computed(() => [
+  { key: "label", label: t("leads.fields.category") },
+  { key: "contacted", label: t("leads.funnel.contacted"), align: "right", width: 110 },
+  { key: "qualified", label: t("leads.funnel.qualified"), align: "right", width: 110 },
+  { key: "deal", label: t("leads.status.deal"), align: "right", width: 80 },
+  { key: "rate", label: t("leads.funnel.rate"), align: "right", width: 120 },
+]);
 
 // --- Breakdown lists ------------------------------------------------------------
 const maxOf = (rows) => Math.max(1, ...rows.map((r) => r.total));
@@ -94,6 +113,7 @@ const breakdowns = computed(() => [
 const categoryLoad = reactive(useScrollLoad(byCategory, { step: STEP }));
 const locationLoad = reactive(useScrollLoad(byLocation, { step: STEP }));
 const priorityLoad = reactive(useScrollLoad(computed(() => report.value?.priority || []), { step: STEP }));
+const qualityLoad = reactive(useScrollLoad(computed(() => funnel.value?.by_category || []), { step: STEP }));
 const websiteLoad = reactive(useScrollLoad(computed(() => report.value?.now_has_website || []), { step: STEP }));
 // Table scroll box: ~7 rows high, header stays on top.
 // Phones get the card list (the <ul>), scrolled the same way.
@@ -145,6 +165,42 @@ const websiteColumns = computed(() => [
       <UiStat v-if="websiteFocus" :label="$t('leads.report.nowHasWebsite')" :value="s.now_has_website ?? 0" :icon="Globe" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.withEmail')" :value="s.with_email ?? 0" :icon="Mail" :loading="loading && !report" />
       <UiStat :label="$t('leads.report.converted')" :value="s.converted ?? 0" :icon="Handshake" tone="ok" :loading="loading && !report" />
+    </div>
+
+    <!-- Lead quality: how far leads contacted in the period got, and which categories bring qualified ones. -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <UiCard :title="$t('leads.funnel.title')" :subtitle="$t('leads.funnel.subtitle', { days })" class="lg:col-span-2">
+        <ul v-if="funnelSteps[0]?.total" class="space-y-3">
+          <li v-for="step in funnelSteps" :key="step.stage" class="text-ui-small">
+            <div class="flex justify-between gap-3 mb-1">
+              <span class="text-ui-ink">{{ $t(`leads.status.${step.stage}`) }}</span>
+              <span class="tabular-nums text-ui-muted">
+                {{ step.total }}<span v-if="step.rate !== null" class="text-ui-faint"> · {{ step.rate }}%</span>
+              </span>
+            </div>
+            <div class="h-1.5 rounded-full bg-ui-subtle overflow-hidden"><div class="h-full rounded-full bg-ui-accent" :style="{ width: `${(step.total / funnelTop) * 100}%` }"></div></div>
+          </li>
+        </ul>
+        <UiEmpty v-else-if="report" :title="$t('leads.funnel.empty')" :message="$t('leads.funnel.emptyHint')" compact />
+        <dl v-if="funnelSteps[0]?.total" class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-ui-line">
+          <div v-for="stat in funnelStats" :key="stat.label">
+            <dt class="text-ui-cap text-ui-muted">{{ stat.label }}</dt>
+            <dd class="text-ui-small font-medium text-ui-ink tabular-nums">{{ stat.value }}</dd>
+          </div>
+        </dl>
+      </UiCard>
+      <UiCard :title="$t('leads.funnel.byCategory')" :subtitle="$t('leads.funnel.byCategoryHint')" :padded="false" class="lg:col-span-3">
+        <UiTable :columns="qualityColumns" :rows="qualityLoad.items" :loading="loading && !report" :skeleton-rows="4" :class="scrollTable" @scroll.capture="qualityLoad.onScroll">
+          <template #cell-rate="{ row }"><span class="tabular-nums" :class="row.qualified ? 'text-ui-ink font-medium' : 'text-ui-faint'">{{ row.rate }}%</span></template>
+          <template #mobile="{ row }">
+            <div class="px-4 py-3 text-ui-small">
+              <p class="font-medium text-ui-ink break-words">{{ row.label }}</p>
+              <p class="text-ui-cap text-ui-muted tabular-nums">{{ $t("leads.funnel.mobileRow", { contacted: row.contacted, qualified: row.qualified, deal: row.deal, rate: row.rate }) }}</p>
+            </div>
+          </template>
+          <template #empty><UiEmpty :title="$t('leads.funnel.empty')" compact /></template>
+        </UiTable>
+      </UiCard>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">

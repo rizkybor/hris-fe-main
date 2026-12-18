@@ -8,8 +8,10 @@
     "new": "Not contacted",
     "contacted": "Contacted",
     "interested": "Interested",
-    "not_interested": "Not interested",
-    "deal": "Deal"
+    "qualified": "Qualified",
+    "proposal": "Proposal/Demo",
+    "deal": "Deal",
+    "not_interested": "Not interested"
   },
   "fields": {
     "name": "Business Name",
@@ -348,5 +350,34 @@
       },
       "order": "most reviewed first"
     }
+  },
+  "qualification": {
+    "title": "Lead qualification",
+    "hint": "Tick what has been confirmed. A qualified lead usually meets at least 3 of 4.",
+    "items": {
+      "need": "Clear need (ordering/procurement is still manual or painful)",
+      "decision_maker": "In touch with the decision maker",
+      "budget": "Has a budget or is ready to discuss cost",
+      "timeline": "Has a timeline (e.g. start within 3 months)"
+    },
+    "suggest": "Enough criteria met — mark as Qualified?",
+    "markQualified": "Mark Qualified"
+  },
+  "funnel": {
+    "title": "Lead quality",
+    "subtitle": "Leads first contacted in the last {days} days, and how far they got. Percent = of the previous stage.",
+    "contacted": "Contacted",
+    "qualified": "Qualified",
+    "rate": "% qualified",
+    "qualifiedRate": "Became qualified",
+    "toQualified": "Contacted → qualified",
+    "toDeal": "Qualified → deal",
+    "lost": "Not interested",
+    "days": "{n} days",
+    "byCategory": "Categories bringing qualified leads",
+    "byCategoryHint": "Focus searches and follow-ups on the categories with the highest qualified share.",
+    "empty": "No leads contacted in this period yet",
+    "emptyHint": "Stages are recorded automatically when the follow-up status changes.",
+    "mobileRow": "{contacted} contacted · {qualified} qualified · {deal} deal · {rate}%"
   }
 }
