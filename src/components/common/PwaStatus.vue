@@ -3,10 +3,11 @@
 // a new version takes over in the background, and the next page change
 // (e.g. login -> dashboard) loads it in full. Registration waits until the
 // page has loaded and the browser is idle, so it never slows the first screen.
+// Recovery from missing files after a deploy: helpers/staleBuildRecovery.js.
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { registerSW } from "virtual:pwa-register";
 import { WifiOff, Wifi } from "lucide-vue-next";
+import { hardNavigate } from "@/helpers/staleBuildRecovery";
 
 const router = useRouter();
 const HOUR = 60 * 60 * 1000;
@@ -16,14 +17,17 @@ const checkUpdate = () => {
   if (registration && !document.hidden && navigator.onLine) registration.update().catch(() => {});
 };
 
-const register = () => {
-  registerSW({
-    immediate: true,
-    onRegisteredSW(_url, reg) {
-      registration = reg || null;
-      timer = window.setInterval(checkUpdate, HOUR);
-    },
-  });
+// updateViaCache "none": the browser always asks the server for sw.js (and
+// the scripts it imports) instead of trusting its HTTP cache, so a server
+// that caches .js files for a long time can't hold an old version in place.
+const register = async () => {
+  if (!import.meta.env.PROD) return;
+  try {
+    registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    timer = window.setInterval(checkUpdate, HOUR);
+  } catch {
+    /* registration failed: the app still works without it */
+  }
 };
 let startTimer = 0;
 const registerWhenIdle = () => {
@@ -41,31 +45,9 @@ const onControllerChange = () => {
   if (hadController) outdated = true;
 };
 
-// A full load to `path`, at most once per 10 s (no loops while offline).
-const hardNavigate = (path) => {
-  try {
-    const last = Number(sessionStorage.getItem("hris-hard-nav") || 0);
-    if (Date.now() - last < 10_000) return false;
-    sessionStorage.setItem("hris-hard-nav", String(Date.now()));
-  } catch {
-    /* storage unavailable */
-  }
-  window.location.assign(path);
-  return true;
-};
 const removeGuard = router.beforeEach((to) => {
   if (outdated && navigator.onLine && hardNavigate(to.fullPath)) return false;
 });
-// After a deploy, an old page may ask for a file that no longer exists.
-const CHUNK_ERROR = /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to fetch/i;
-const removeErrorHandler = router.onError((error, to) => {
-  if (CHUNK_ERROR.test(error?.message || "") && navigator.onLine) hardNavigate(to.fullPath);
-});
-const onPreloadError = (event) => {
-  if (!navigator.onLine) return;
-  event.preventDefault();
-  hardNavigate(window.location.pathname + window.location.search);
-};
 
 const offline = ref(typeof navigator !== "undefined" && navigator.onLine === false);
 const backOnline = ref(false);
@@ -88,16 +70,13 @@ onMounted(() => {
     if (document.readyState === "complete") registerWhenIdle();
     else window.addEventListener("load", registerWhenIdle, { once: true });
   }
-  window.addEventListener("vite:preloadError", onPreloadError);
   window.addEventListener("offline", onOffline);
   window.addEventListener("online", onOnline);
   document.addEventListener("visibilitychange", checkUpdate);
 });
 onBeforeUnmount(() => {
   removeGuard();
-  removeErrorHandler();
   navigator.serviceWorker?.removeEventListener("controllerchange", onControllerChange);
-  window.removeEventListener("vite:preloadError", onPreloadError);
   window.removeEventListener("offline", onOffline);
   window.removeEventListener("online", onOnline);
   document.removeEventListener("visibilitychange", checkUpdate);
