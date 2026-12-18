@@ -158,6 +158,10 @@ const firstError = (post) => Object.values(post.errors || {})[0] || "";
       <RouterLink v-if="can('social-setting')" :to="{ name: 'admin.social.settings' }" class="font-medium underline underline-offset-2">{{ $t("social.list.openSettings") }}</RouterLink>
     </UiAlert>
 
+    <UiAlert v-if="settings?.queue_sync" tone="warn" :title="$t('social.list.queueSyncTitle')">
+      {{ $t("social.list.queueSync") }}
+    </UiAlert>
+
     <section class="bg-ui-surface border border-ui-line rounded-ui-card min-w-0 overflow-hidden">
       <div class="px-4 sm:px-5 py-3.5 flex flex-col md:flex-row md:items-center gap-3 border-b border-ui-line">
         <UiChips v-model="list.status" :options="statusChips" size="sm" class="min-w-0 md:flex-1" />

@@ -50,7 +50,9 @@
     "notConnectedAdmin": "You can still write drafts. Connect the Facebook Page & Instagram to publish.",
     "openSettings": "Open settings",
     "allFormats": "All formats",
-    "plannedFor": "Planned for"
+    "plannedFor": "Planned for",
+    "queueSyncTitle": "Server queue is not running",
+    "queueSync": "Instagram videos can't be sent yet: the server queue runs in sync mode, so OPUS can't wait for Instagram to process the video. Ask the server admin to set QUEUE_CONNECTION=database in .env, then run config:cache and queue:restart. Photos and Facebook posts can still be sent."
   },
   "compose": {
     "newTitle": "New post",
