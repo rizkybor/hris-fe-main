@@ -162,14 +162,14 @@
       "proofType": "The proof must be a JPG, PNG, WEBP or PDF file.",
       "proofSize": "The proof may not be larger than 5 MB.",
       "required": "Description, amount, and date are required.",
-      "employeeRequired": "Choose who this spending is on behalf of.",
+      "employeeRequired": "Choose who this saving is on behalf of.",
       "saveFailed": "Failed to save the transaction.",
       "balanceFailed": "Failed to update the opening balance.",
       "proofTooMany": "At most {n} proof files per transaction."
     },
     "tabs": {
       "all": "All Transactions",
-      "spending": "Spending"
+      "spending": "Saving"
     },
     "filtered": "filtered",
     "filters": {
@@ -188,24 +188,24 @@
     "credit": "Credit",
     "balance": "Balance",
     "form": {
-      "editSpending": "Edit Spending",
+      "editSpending": "Edit Saving",
       "editTransaction": "Edit Transaction",
       "addTransaction": "Add Cash Transaction",
       "chooseEmployee": "Choose an employee",
       "recordedAsDebit": "Recorded as Debit in the cash book.",
-      "spendingPlaceholder": "e.g. Taxi to client meeting",
+      "spendingPlaceholder": "e.g. Individual savings",
       "descriptionPlaceholder": "e.g. Consulting income",
       "amount": "Amount (Rp)",
       "notesPlaceholder": "Optional notes"
     },
     "delete": {
       "message": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
-      "spendingTitle": "Delete Spending?",
+      "spendingTitle": "Delete Saving?",
       "transactionTitle": "Delete Transaction?",
       "confirm": "Yes, Delete"
     },
     "setOpeningBalance": "Set Opening Balance",
-    "addSpending": "Add Spending",
+    "addSpending": "Add Saving",
     "addTransaction": "Add Transaction",
     "openingBalance": "Opening Balance",
     "openingBalanceRp": "Opening Balance (Rp)",
@@ -217,10 +217,10 @@
       "never": "Never set"
     },
     "totalDebit": "Total Debit",
-    "excludingSpending": "Excluding spending",
-    "totalDebitSpending": "Total Debit + Spending",
+    "excludingSpending": "Excluding saving",
+    "totalDebitSpending": "Total Debit + Saving",
     "totalCredit": "Total Credit (Out)",
-    "spendingByPerson": "Spending by person",
+    "spendingByPerson": "Saving by person",
     "entries": "{n} entry | {n} entries",
     "search": {
       "spending": "Search description, notes, person...",
@@ -232,13 +232,13 @@
     "matching": "{n} matching transaction | {n} matching transactions",
     "empty": {
       "filtered": "No transactions match the filters",
-      "spending": "No spending yet",
+      "spending": "No saving yet",
       "all": "No cash transactions yet",
-      "spendingHint": "Record spending on behalf of an employee with Add Spending.",
+      "spendingHint": "Record saving on behalf of an employee with Add Saving.",
       "allHint": "Recording a transaction on any project's own Cash Ledger will automatically appear here too."
     },
     "viewProof": "View proof",
-    "spendingOnBehalf": "Spending on behalf of {name}",
+    "spendingOnBehalf": "Saving on behalf of {name}",
     "anEmployee": "an employee",
     "autoSynced": "Auto-synced from {project}'s cash ledger",
     "viaProject": "via Project",
