@@ -3,9 +3,13 @@ import { useLeadStore } from "@/stores/lead";
 import { useAuthStore } from "@/stores/auth";
 import { firstName } from "@/utils/personName";
 
-export const LEAD_STATUSES = ["new", "contacted", "interested", "not_interested", "deal"];
+// Follow-up pipeline in order; "not_interested" is the way out at any stage.
+export const LEAD_STATUSES = ["new", "contacted", "interested", "qualified", "proposal", "deal", "not_interested"];
 
-const TONES = { new: "neutral", contacted: "info", interested: "warn", not_interested: "bad", deal: "ok" };
+const TONES = { new: "neutral", contacted: "info", interested: "warn", qualified: "accent", proposal: "accent", deal: "ok", not_interested: "bad" };
+
+// What makes a lead "Berkualitas": a checklist that guides, not a gate.
+export const QUALIFICATION_ITEMS = ["need", "decision_maker", "budget", "timeline"];
 
 export const leadStatusOptions = () => LEAD_STATUSES.map((value) => ({ value, label: t(`leads.status.${value}`), tone: TONES[value] }));
 

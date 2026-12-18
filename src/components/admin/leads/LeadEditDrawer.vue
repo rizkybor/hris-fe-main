@@ -8,7 +8,7 @@ import { useLeadStore } from "@/stores/lead";
 import { useToastStore } from "@/stores/toast";
 import { errorMessage } from "@/helpers/errorHelper";
 import { can } from "@/helpers/permissionHelper";
-import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged } from "./leadStatus";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged, QUALIFICATION_ITEMS } from "./leadStatus";
 
 const props = defineProps({
   lead: { type: Object, default: null },
@@ -35,8 +35,11 @@ watch(
   () => [props.lead, open.value],
   () => {
     if (!props.lead) return;
-    const { name, phone, email, category, location, address, status, notes } = props.lead;
-    form.value = { name, phone: phone || "", email: email || "", category: category || "", location: location || "", address: address || "", status, notes: notes || "" };
+    const { name, phone, email, category, location, address, status, notes, qualification } = props.lead;
+    form.value = {
+      name, phone: phone || "", email: email || "", category: category || "", location: location || "", address: address || "", status, notes: notes || "",
+      qualification: Object.fromEntries(QUALIFICATION_ITEMS.map((k) => [k, !!qualification?.[k]])),
+    };
     errors.value = {};
   },
   { immediate: true }
@@ -62,6 +65,10 @@ function onLogged(activity) {
 }
 
 const statusOptions = computed(() => leadStatusOptions());
+
+// Qualification checklist: 3+ of 4 ticked while not yet "Berkualitas" → suggest moving it.
+const qualificationScore = computed(() => QUALIFICATION_ITEMS.filter((k) => form.value.qualification?.[k]).length);
+const suggestQualified = computed(() => qualificationScore.value >= 3 && ["new", "contacted", "interested"].includes(form.value.status));
 const canEdit = computed(() => can("leads-edit"));
 
 async function save() {
@@ -115,6 +122,18 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
 
       <form v-show="tab === 'detail'" id="lead-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" @submit.prevent="save">
         <UiSelect v-model="form.status" :options="statusOptions" :label="$t('leads.fields.status')" :hint="statusChanged(lead)?.title || ''" :disabled="!canEdit" :error="err('status')" class="md:col-span-2" />
+        <fieldset class="md:col-span-2 rounded-ui-card border border-ui-line p-4 space-y-2.5">
+          <legend class="px-1 text-ui-small font-medium text-ui-ink">{{ $t("leads.qualification.title") }} · <span class="tabular-nums text-ui-muted">{{ qualificationScore }}/{{ QUALIFICATION_ITEMS.length }}</span></legend>
+          <p class="text-ui-cap text-ui-muted">{{ $t("leads.qualification.hint") }}</p>
+          <label v-for="item in QUALIFICATION_ITEMS" :key="item" class="flex items-start gap-2.5 text-ui-small text-ui-text cursor-pointer">
+            <input v-model="form.qualification[item]" type="checkbox" class="w-4 h-4 mt-0.5 rounded accent-[rgb(var(--ui-ink))]" :disabled="!canEdit" />
+            <span>{{ $t(`leads.qualification.items.${item}`) }}</span>
+          </label>
+          <div v-if="suggestQualified && canEdit" class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-ui-cap text-ui-accent">{{ $t("leads.qualification.suggest") }}</span>
+            <UiButton size="sm" variant="secondary" @click="form.status = 'qualified'">{{ $t("leads.qualification.markQualified") }}</UiButton>
+          </div>
+        </fieldset>
         <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="7" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
         <UiInput v-model="form.name" :label="$t('leads.fields.name')" required :disabled="!canEdit" :error="err('name')" class="md:col-span-2" />
         <UiInput v-model="form.phone" :label="$t('leads.fields.phone')" :disabled="!canEdit" :error="err('phone')" />
