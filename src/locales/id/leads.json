@@ -339,7 +339,7 @@
     },
     "saved": "Prioritas leads disimpan",
     "hint": {
-      "base": "Baru, belum dihubungi",
+      "base": "belum dihubungi",
       "website": {
         "without": "belum punya website",
         "with": "sudah punya website"
@@ -348,7 +348,17 @@
         "phone": "punya nomor telepon",
         "email": "punya email"
       },
-      "order": "ulasan terbanyak dulu"
+      "order": "kategori unggulan & ulasan terbanyak dulu",
+      "tiers": "Penawaran/Demo & Berkualitas yang {days}+ hari tanpa kontak, lalu Tertarik yang belum dikualifikasi, lalu",
+      "followUps": "Lead yang sudah punya jadwal follow-up ada di halaman Follow-up."
+    },
+    "reason": {
+      "stale_proposal": "Penawaran · {days} hari tanpa kontak",
+      "stale_proposalNoDate": "Penawaran · belum ada kontak tercatat",
+      "stale_qualified": "Berkualitas · {days} hari tanpa kontak",
+      "stale_qualifiedNoDate": "Berkualitas · belum ada kontak tercatat",
+      "qualify": "Tertarik · perlu dikualifikasi",
+      "top_category": "Kategori unggulan"
     }
   },
   "qualification": {

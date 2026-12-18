@@ -36,14 +36,23 @@ const rule = computed(() => report.value?.priority_rule || { website: "any", con
 const websiteFocus = computed(() => rule.value.website === "without");
 const priorityHint = computed(() =>
   [
-    t("leads.priority.hint.base"),
+    `${t("leads.priority.hint.tiers", { days: 7 })} ${t("leads.priority.hint.base")}`,
     rule.value.website !== "any" ? t(`leads.priority.hint.website.${rule.value.website}`) : null,
     rule.value.contact !== "any" ? t(`leads.priority.hint.contact.${rule.value.contact}`) : null,
     t("leads.priority.hint.order"),
   ]
     .filter(Boolean)
-    .join(", ") + "."
+    .join(", ") + ". " + t("leads.priority.hint.followUps")
 );
+
+// Why a lead is on the priority list (set by the report API).
+const REASON_TONE = { stale_proposal: "warn", stale_qualified: "warn", qualify: "accent", top_category: "ok" };
+const priorityReason = (lead) => {
+  const reason = lead?.priority_reason;
+  if (!reason || !REASON_TONE[reason.type]) return null;
+  const label = reason.type.startsWith("stale_") && reason.days === null ? t(`leads.priority.reason.${reason.type}NoDate`) : t(`leads.priority.reason.${reason.type}`, { days: reason.days });
+  return { tone: REASON_TONE[reason.type], label };
+};
 
 // --- Weekly trend (bar) -------------------------------------------------------
 const trend = computed(() => report.value?.weekly_trend || []);
@@ -231,6 +240,7 @@ const websiteColumns = computed(() => [
         <template #cell-name="{ row }">
           <p class="font-medium text-ui-ink">{{ row.name }}</p>
           <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
+          <UiBadge v-if="priorityReason(row)" :tone="priorityReason(row).tone" class="mt-1">{{ priorityReason(row).label }}</UiBadge>
         </template>
         <template #cell-phone="{ row }"><span class="tabular-nums text-ui-small text-ui-text">{{ row.phone || "—" }}</span></template>
         <template #cell-status="{ row }">
@@ -250,6 +260,7 @@ const websiteColumns = computed(() => [
             <div class="flex-1 min-w-0">
               <p class="font-medium text-ui-ink break-words">{{ row.name }}</p>
               <p class="text-ui-cap text-ui-muted break-words">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
+              <UiBadge v-if="priorityReason(row)" :tone="priorityReason(row).tone" class="mt-1">{{ priorityReason(row).label }}</UiBadge>
               <p class="text-ui-cap text-ui-text mt-0.5 tabular-nums">{{ row.phone || "—" }} · {{ $t("leads.report.reviewCount", { count: row.review_count ?? 0 }) }}</p>
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
                 <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="followUpOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />

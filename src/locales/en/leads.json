@@ -339,7 +339,7 @@
     },
     "saved": "Lead priority saved",
     "hint": {
-      "base": "New, not contacted yet",
+      "base": "not contacted yet",
       "website": {
         "without": "no website yet",
         "with": "has a website"
@@ -348,7 +348,17 @@
         "phone": "has a phone number",
         "email": "has an email"
       },
-      "order": "most reviewed first"
+      "order": "top categories & most reviewed first",
+      "tiers": "Proposal/Demo & Qualified leads quiet for {days}+ days, then Interested leads not yet qualified, then",
+      "followUps": "Leads with a scheduled follow-up are on the Follow-up page."
+    },
+    "reason": {
+      "stale_proposal": "Proposal · {days} days without contact",
+      "stale_proposalNoDate": "Proposal · no contact recorded",
+      "stale_qualified": "Qualified · {days} days without contact",
+      "stale_qualifiedNoDate": "Qualified · no contact recorded",
+      "qualify": "Interested · needs qualifying",
+      "top_category": "Top category"
     }
   },
   "qualification": {
