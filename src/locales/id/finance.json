@@ -162,14 +162,14 @@
       "proofType": "Bukti harus berupa file JPG, PNG, WEBP, atau PDF.",
       "proofSize": "Ukuran bukti maksimal 5 MB.",
       "required": "Deskripsi, jumlah, dan tanggal wajib diisi.",
-      "employeeRequired": "Pilih atas nama siapa pengeluaran ini.",
+      "employeeRequired": "Pilih atas nama siapa dana tersimpan ini.",
       "saveFailed": "Gagal menyimpan transaksi.",
       "balanceFailed": "Gagal memperbarui saldo awal.",
       "proofTooMany": "Maksimal {n} file bukti per transaksi."
     },
     "tabs": {
       "all": "Semua Transaksi",
-      "spending": "Pengeluaran"
+      "spending": "Tersimpan"
     },
     "filtered": "difilter",
     "filters": {
@@ -188,24 +188,24 @@
     "credit": "Kredit",
     "balance": "Saldo",
     "form": {
-      "editSpending": "Ubah Pengeluaran",
+      "editSpending": "Ubah Tersimpan",
       "editTransaction": "Ubah Transaksi",
       "addTransaction": "Tambah Transaksi Kas",
       "chooseEmployee": "Pilih karyawan",
       "recordedAsDebit": "Dicatat sebagai Debit di buku kas.",
-      "spendingPlaceholder": "cth. Taksi ke rapat klien",
+      "spendingPlaceholder": "cth. Tabungan individu",
       "descriptionPlaceholder": "cth. Pendapatan konsultasi",
       "amount": "Jumlah (Rp)",
       "notesPlaceholder": "Catatan opsional"
     },
     "delete": {
       "message": "Yakin ingin menghapus \"{name}\"? Tindakan ini tidak bisa dibatalkan.",
-      "spendingTitle": "Hapus Pengeluaran?",
+      "spendingTitle": "Hapus Tersimpan?",
       "transactionTitle": "Hapus Transaksi?",
       "confirm": "Ya, Hapus"
     },
     "setOpeningBalance": "Atur Saldo Awal",
-    "addSpending": "Tambah Pengeluaran",
+    "addSpending": "Tambah Tersimpan",
     "addTransaction": "Tambah Transaksi",
     "openingBalance": "Saldo Awal",
     "openingBalanceRp": "Saldo Awal (Rp)",
@@ -217,10 +217,10 @@
       "never": "Belum pernah diatur"
     },
     "totalDebit": "Total Debit",
-    "excludingSpending": "Tanpa pengeluaran",
-    "totalDebitSpending": "Total Debit + Pengeluaran",
+    "excludingSpending": "Tanpa tersimpan",
+    "totalDebitSpending": "Total Debit + Tersimpan",
     "totalCredit": "Total Kredit (Keluar)",
-    "spendingByPerson": "Pengeluaran per orang",
+    "spendingByPerson": "Tersimpan per orang",
     "entries": "{n} entri",
     "search": {
       "spending": "Cari deskripsi, catatan, orang...",
@@ -232,13 +232,13 @@
     "matching": "{n} transaksi sesuai",
     "empty": {
       "filtered": "Tidak ada transaksi yang sesuai filter",
-      "spending": "Belum ada pengeluaran",
+      "spending": "Belum ada dana tersimpan",
       "all": "Belum ada transaksi kas",
-      "spendingHint": "Catat pengeluaran atas nama karyawan lewat Tambah Pengeluaran.",
+      "spendingHint": "Catat dana tersimpan atas nama karyawan lewat Tambah Tersimpan.",
       "allHint": "Transaksi yang dicatat di buku kas proyek mana pun otomatis muncul di sini juga."
     },
     "viewProof": "Lihat bukti",
-    "spendingOnBehalf": "Pengeluaran atas nama {name}",
+    "spendingOnBehalf": "Tersimpan atas nama {name}",
     "anEmployee": "karyawan",
     "autoSynced": "Tersinkron otomatis dari buku kas {project}",
     "viaProject": "via Proyek",
