@@ -50,7 +50,9 @@
     "notConnectedAdmin": "Draft tetap bisa dibuat. Hubungkan Facebook Page & Instagram agar posting bisa dikirim.",
     "openSettings": "Buka pengaturan",
     "allFormats": "Semua format",
-    "plannedFor": "Rencana tayang"
+    "plannedFor": "Rencana tayang",
+    "queueSyncTitle": "Antrian server belum aktif",
+    "queueSync": "Video ke Instagram belum bisa dikirim: queue server berjalan mode sync, jadi OPUS tidak bisa menunggu Instagram memproses video. Minta admin server mengubah QUEUE_CONNECTION=database di .env, lalu jalankan config:cache dan queue:restart. Foto dan posting Facebook tetap bisa dikirim."
   },
   "compose": {
     "newTitle": "Posting baru",
