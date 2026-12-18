@@ -5,6 +5,7 @@ import { Plus, Settings, Search, Facebook, Instagram, Send, RotateCcw, Edit, Tra
 import { UiPageHeader, UiButton, UiInput, UiChips, UiTable, UiBadge, UiEmpty, UiPagination, UiAlert, UiSelect } from "@/components/ui";
 import SocialPostDrawer from "@/components/admin/social/SocialPostDrawer.vue";
 import SocialImportModal from "@/components/admin/social/SocialImportModal.vue";
+import SocialPublishProgress from "@/components/admin/social/SocialPublishProgress.vue";
 import { socialStatusTone, socialWhen, socialFormatLabel, firstPreview, SOCIAL_STATUSES, SOCIAL_FORMATS } from "@/components/admin/social/socialStatus";
 import { useSocialStore } from "@/stores/social";
 import { useToastStore } from "@/stores/toast";
@@ -209,7 +210,8 @@ const firstError = (post) => Object.values(post.errors || {})[0] || "";
         </template>
         <template #cell-status="{ row }">
           <UiBadge :tone="socialStatusTone(row.status)" dot>{{ $t(`social.status.${row.status}`) }}</UiBadge>
-          <p v-if="firstError(row)" class="text-ui-cap text-ui-bad mt-1 line-clamp-2 max-w-[260px]" :title="firstError(row)">{{ firstError(row) }}</p>
+          <SocialPublishProgress v-if="row.status === 'publishing'" :post="row" class="mt-2" />
+          <p v-else-if="firstError(row)" class="text-ui-cap text-ui-bad mt-1 line-clamp-2 max-w-[260px]" :title="firstError(row)">{{ firstError(row) }}</p>
         </template>
         <template #cell-when="{ row }">
           <p class="text-ui-cap text-ui-muted">{{ socialWhen(row).label }}</p>
@@ -240,7 +242,8 @@ const firstError = (post) => Object.values(post.errors || {})[0] || "";
                 <Instagram v-if="row.targets.includes('instagram')" class="w-3.5 h-3.5" :class="row.ig_media_id ? 'text-[#E1306C]' : 'text-ui-faint'" />
                 <span class="text-ui-cap text-ui-muted">{{ socialWhen(row).label }} {{ socialWhen(row).value }}</span>
               </div>
-              <p v-if="firstError(row)" class="text-ui-cap text-ui-bad line-clamp-2">{{ firstError(row) }}</p>
+              <SocialPublishProgress v-if="row.status === 'publishing'" :post="row" />
+              <p v-else-if="firstError(row)" class="text-ui-cap text-ui-bad line-clamp-2">{{ firstError(row) }}</p>
               <div v-if="canRetry(row) || can('social-delete')" class="flex flex-wrap gap-2" @click.stop>
                 <UiButton v-if="canRetry(row)" size="sm" variant="secondary" :icon="['failed', 'partial'].includes(row.status) ? RotateCcw : Send" :loading="busy.has(row.id)" @click="publishNow(row)">{{ retryLabel(row) }}</UiButton>
                 <UiButton v-if="row.fb_permalink" size="sm" variant="secondary" :icon="Facebook" :href="row.fb_permalink" target="_blank" rel="noopener">{{ $t("social.list.facebookShort") }}</UiButton>
