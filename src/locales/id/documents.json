@@ -293,6 +293,7 @@
     "form": {
       "editTitle": "Ubah Surat",
       "autoNumber": "Nomor surat dibuat otomatis saat disimpan",
+      "dateRenumberHint": "Bulan & tahun pada nomor surat ikut menyesuaikan tanggal ini saat disimpan",
       "back": "Kembali ke Surat",
       "manageCodes": "Kelola Kode Surat",
       "save": "Simpan Surat",
@@ -327,6 +328,7 @@
       "errors": {
         "load": "Gagal memuat surat.",
         "bodyRequired": "Isi surat wajib diisi.",
+        "secondPartyRequired": "Nama perusahaan/pihak kedua wajib diisi untuk tanda tangan dua pihak.",
         "create": "Gagal membuat Surat.",
         "update": "Gagal memperbarui Surat."
       },
