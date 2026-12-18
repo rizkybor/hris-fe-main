@@ -9,6 +9,7 @@ import App from './App.vue'
 import router from './router'
 import { initTheme } from './composables/useTheme'
 import { i18n, loadLocaleMessages } from './i18n'
+import { installStaleBuildRecovery } from './helpers/staleBuildRecovery'
 
 window.addEventListener('unhandledrejection', (event) => {
   if (event.reason instanceof Error && event.reason.message === 'Element not found') {
@@ -25,6 +26,8 @@ blockStrayFileDrops()
 app.use(i18n)
 
 app.use(createPinia())
+// Before the first navigation, so a missing file on the first page is caught.
+installStaleBuildRecovery(router)
 app.use(router)
 
 initTheme()
