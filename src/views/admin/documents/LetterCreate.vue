@@ -244,11 +244,17 @@ const handleSubmit = async () => {
     errorMessage.value = t("documents.letter.form.errors.bodyRequired");
     return;
   }
+  // The PDF only prints the second signature block when there is a name.
+  if (useSecondParty.value && !form.value.second_party_name?.trim()) {
+    errorMessage.value = t("documents.letter.form.errors.secondPartyRequired");
+    return;
+  }
 
   submitting.value = true;
   try {
     if (isEditMode.value) {
       const payload = {
+        date: form.value.date,
         subject: form.value.subject,
         recipient: form.value.recipient,
         employee_id: form.value.employee_id || null,
@@ -376,7 +382,13 @@ const nativeField =
               :disabled="isEditMode"
             />
             <UiSelect v-model="form.type" :label="$t('common.labels.type')" :options="TYPE_OPTIONS" required :disabled="isEditMode" />
-            <UiInput v-model="form.date" type="date" :label="$t('common.labels.date')" required :disabled="isEditMode" />
+            <UiInput
+              v-model="form.date"
+              type="date"
+              :label="$t('common.labels.date')"
+              required
+              :hint="isEditMode ? $t('documents.letter.form.dateRenumberHint') : ''"
+            />
           </div>
         </UiCard>
 
@@ -465,7 +477,7 @@ const nativeField =
             />
           </div>
           <div v-if="useSecondParty" class="border-t border-ui-line px-5 sm:px-6 py-4 grid grid-cols-1 md:grid-cols-3 gap-4 ui-anim-fade-up">
-            <UiInput v-model="form.second_party_name" :label="$t('documents.letter.form.secondPartyName')" />
+            <UiInput v-model="form.second_party_name" :label="$t('documents.letter.form.secondPartyName')" required />
             <UiInput v-model="form.second_party_signatory_name" :label="$t('documents.letter.form.signatoryName')" />
             <UiInput v-model="form.second_party_signatory_title" :label="$t('documents.shared.position')" />
           </div>
