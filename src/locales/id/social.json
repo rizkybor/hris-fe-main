@@ -266,6 +266,7 @@
     "processing": "{target} sedang memproses video…",
     "finishing": "Menyelesaikan…",
     "seconds": "{s} dtk",
-    "minutes": "{m} mnt {s} dtk"
+    "minutes": "{m} mnt {s} dtk",
+    "rateLimited": "Batas API Meta tercapai — lanjut otomatis ±{time}"
   }
 }

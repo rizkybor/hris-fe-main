@@ -266,6 +266,7 @@
     "processing": "{target} is processing the video…",
     "finishing": "Finishing…",
     "seconds": "{s}s",
-    "minutes": "{m}m {s}s"
+    "minutes": "{m}m {s}s",
+    "rateLimited": "Meta API limit reached — resumes automatically around {time}"
   }
 }
