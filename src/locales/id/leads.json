@@ -8,8 +8,10 @@
     "new": "Belum dihubungi",
     "contacted": "Sudah dihubungi",
     "interested": "Tertarik",
-    "not_interested": "Tidak tertarik",
-    "deal": "Deal"
+    "qualified": "Berkualitas",
+    "proposal": "Penawaran/Demo",
+    "deal": "Deal",
+    "not_interested": "Tidak tertarik"
   },
   "fields": {
     "name": "Nama Bisnis",
@@ -348,5 +350,34 @@
       },
       "order": "ulasan terbanyak dulu"
     }
+  },
+  "qualification": {
+    "title": "Kualifikasi lead",
+    "hint": "Centang yang sudah terkonfirmasi. Lead berkualitas biasanya memenuhi minimal 3 dari 4.",
+    "items": {
+      "need": "Kebutuhan jelas (alur order/procurement masih manual atau bermasalah)",
+      "decision_maker": "Sudah terhubung dengan pengambil keputusan",
+      "budget": "Ada anggaran atau siap membahas biaya",
+      "timeline": "Ada target waktu (mis. mulai dalam 3 bulan)"
+    },
+    "suggest": "Kriteria sudah cukup — tandai sebagai Berkualitas?",
+    "markQualified": "Tandai Berkualitas"
+  },
+  "funnel": {
+    "title": "Kualitas leads",
+    "subtitle": "Leads yang pertama dihubungi dalam {days} hari terakhir, dan seberapa jauh mereka sampai. Persentase = dari tahap sebelumnya.",
+    "contacted": "Dihubungi",
+    "qualified": "Berkualitas",
+    "rate": "% berkualitas",
+    "qualifiedRate": "Jadi berkualitas",
+    "toQualified": "Dihubungi → berkualitas",
+    "toDeal": "Berkualitas → deal",
+    "lost": "Tidak tertarik",
+    "days": "{n} hari",
+    "byCategory": "Kategori penghasil lead berkualitas",
+    "byCategoryHint": "Fokuskan pencarian & follow-up pada kategori dengan persentase berkualitas tertinggi.",
+    "empty": "Belum ada lead yang dihubungi di periode ini",
+    "emptyHint": "Tahap dicatat otomatis saat status follow-up diubah.",
+    "mobileRow": "{contacted} dihubungi · {qualified} berkualitas · {deal} deal · {rate}%"
   }
 }
