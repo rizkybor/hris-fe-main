@@ -45,16 +45,25 @@ const percent = computed(() => {
 });
 
 const current = computed(() => steps.value.find((s) => !["done", "failed"].includes(s.state)) || null);
-const headline = computed(() => (current.value ? t(`social.progress.${current.value.state}`, { target: targetName(current.value.target) }) : t("social.progress.finishing")));
+
+// Paused on Meta's hourly API limit: the job carries on by itself at retry_at.
+const retryAt = computed(() => {
+  const at = progress.value?.retry_at ? Date.parse(progress.value.retry_at) : NaN;
+  return Number.isNaN(at) || at <= now.value ? null : new Date(at);
+});
+const headline = computed(() => {
+  if (retryAt.value) return t("social.progress.rateLimited", { time: retryAt.value.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+  return current.value ? t(`social.progress.${current.value.state}`, { target: targetName(current.value.target) }) : t("social.progress.finishing");
+});
 const targetName = (target) => (target === "instagram" ? "Instagram" : "Facebook");
 </script>
 
 <template>
   <div class="social-progress space-y-1" role="status" :aria-label="headline">
     <div class="social-progress__track" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
-      <div class="social-progress__bar" :style="{ width: `${percent}%` }" />
+      <div class="social-progress__bar" :class="{ 'social-progress__bar--paused': retryAt }" :style="{ width: `${percent}%` }" />
     </div>
-    <p class="text-ui-cap text-ui-ink">
+    <p class="text-ui-cap" :class="retryAt ? 'text-ui-warn' : 'text-ui-ink'">
       {{ headline }}<span v-if="elapsed" class="text-ui-muted tabular-nums"> · {{ elapsed }}</span>
     </p>
     <div v-if="steps.length > 1" class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -93,6 +102,10 @@ const targetName = (target) => (target === "instagram" ? "Instagram" : "Facebook
   .social-progress__bar {
     animation: social-progress-stripes 0.8s linear infinite;
   }
+}
+.social-progress__bar--paused {
+  background-color: rgb(var(--ui-warn));
+  animation: none;
 }
 @keyframes social-progress-stripes {
   from {
