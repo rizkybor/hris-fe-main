@@ -259,5 +259,13 @@
       "share": "Share media folders & the sheet as \"Anyone with the link\" (Viewer)."
     },
     "freeNote": "Free: the Drive & Sheets APIs need no billing/credit card. If Google asks you to enable billing, stop there."
+  },
+  "progress": {
+    "preparing": "Preparing media for {target}…",
+    "sending": "Sending to {target}…",
+    "processing": "{target} is processing the video…",
+    "finishing": "Finishing…",
+    "seconds": "{s}s",
+    "minutes": "{m}m {s}s"
   }
 }

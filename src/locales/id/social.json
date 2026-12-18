@@ -259,5 +259,13 @@
       "share": "Bagikan folder media & sheet ke \"Siapa saja yang memiliki link\" (Viewer)."
     },
     "freeNote": "Gratis: Drive & Sheets API tidak butuh billing/kartu kredit. Kalau Google meminta mengaktifkan billing, berhenti dan jangan lanjutkan."
+  },
+  "progress": {
+    "preparing": "Menyiapkan media untuk {target}…",
+    "sending": "Mengirim ke {target}…",
+    "processing": "{target} sedang memproses video…",
+    "finishing": "Menyelesaikan…",
+    "seconds": "{s} dtk",
+    "minutes": "{m} mnt {s} dtk"
   }
 }
