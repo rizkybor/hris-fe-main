@@ -83,5 +83,10 @@
     "upcoming": "Mendatang",
     "allClear": "Tidak ada follow-up hari ini",
     "viewAll": "Lihat semua"
+  },
+  "sequence": {
+    "auto": "Jadwalkan follow-up berikutnya sesuai urutan",
+    "autoHint": "Hanya bila lead belum merespons (masih \"Sudah dihubungi\"). Atur urutannya di Leads › Pencarian & Pengaturan.",
+    "scheduled": "Follow-up berikutnya dijadwalkan {when}."
   }
 }

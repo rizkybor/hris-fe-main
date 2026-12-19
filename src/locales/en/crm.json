@@ -83,5 +83,10 @@
     "upcoming": "Upcoming",
     "allClear": "No follow-ups today",
     "viewAll": "View all"
+  },
+  "sequence": {
+    "auto": "Schedule the next follow-up from the sequence",
+    "autoHint": "Only while the lead hasn't answered (still \"Contacted\"). Set the sequence in Leads › Search & Settings.",
+    "scheduled": "Next follow-up scheduled for {when}."
   }
 }

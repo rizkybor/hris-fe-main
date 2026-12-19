@@ -73,7 +73,7 @@ export const websiteStatusText = (lead) => {
 };
 
 /**
- * Fills a follow-up template ({salam}, {nama_usaha}, {kategori}, {lokasi},
+ * Fills a follow-up template ({salam}, {nama_usaha}, {nama_kontak}, {kategori}, {lokasi},
  * {alamat}, {website}, {status_website}, {nama_pengirim}, {perusahaan},
  * {website_perusahaan}) for one lead. Unknown placeholders are left as they
  * are so a typo is visible.
@@ -82,6 +82,7 @@ export const fillLeadTemplate = (text, lead, { sender = "", company = "", compan
   const values = {
     salam: greeting(),
     nama_usaha: lead?.name || "",
+    nama_kontak: lead?.contact_name || "Bapak/Ibu",
     kategori: lead?.category || "",
     lokasi: lead?.location || "",
     alamat: lead?.address || "",
@@ -117,11 +118,12 @@ export const leadMessage = (lead) => {
 
 /** mailto link with the category's email subject and body filled in. */
 export const mailtoUrl = (lead) => {
-  if (!lead?.email) return "";
+  const to = lead?.contact_email || lead?.email;
+  if (!to) return "";
   const message = leadMessage(lead);
   const subject = message?.subject || `Penawaran untuk ${lead.name}`;
   const body = message?.body ? `&body=${encodeURIComponent(message.body)}` : "";
-  return `mailto:${lead.email}?subject=${encodeURIComponent(subject)}${body}`;
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}${body}`;
 };
 
 /**
@@ -130,7 +132,9 @@ export const mailtoUrl = (lead) => {
  * can mangle emoji in the prefilled text (shown as "?" in WhatsApp Desktop).
  */
 export const whatsappUrl = (lead) => {
-  if (!lead?.whatsapp_number) return "";
+  // The decision maker's own WhatsApp first: office lines rarely answer.
+  const phone = lead?.contact_whatsapp || lead?.whatsapp_number;
+  if (!phone) return "";
   const text = leadMessage(lead)?.wa;
-  return `https://api.whatsapp.com/send?phone=${lead.whatsapp_number}${text ? `&text=${encodeURIComponent(text)}` : ""}`;
+  return `https://api.whatsapp.com/send?phone=${phone}${text ? `&text=${encodeURIComponent(text)}` : ""}`;
 };

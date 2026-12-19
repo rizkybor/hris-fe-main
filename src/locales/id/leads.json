@@ -389,5 +389,39 @@
     "empty": "Belum ada lead yang dihubungi di periode ini",
     "emptyHint": "Tahap dicatat otomatis saat status follow-up diubah.",
     "mobileRow": "{contacted} dihubungi · {qualified} berkualitas · {deal} deal · {rate}%"
+  },
+  "contact": {
+    "title": "Narahubung (pengambil keputusan)",
+    "hint": "Pemilik, direktur, atau manajer purchasing yang memutuskan. WhatsApp & email di daftar memakai kontak ini bila diisi.",
+    "name": "Nama",
+    "role": "Jabatan",
+    "rolePlaceholder": "mis. Owner, Purchasing Manager",
+    "phone": "No. HP/WhatsApp",
+    "phoneHint": "Nomor pribadi, bukan nomor kantor.",
+    "email": "Email",
+    "linkedin": "LinkedIn"
+  },
+  "weekly": {
+    "title": "Target minggu ini",
+    "daysLeft": "sisa {n} hari",
+    "contacts": "Kontak baru",
+    "follow_ups": "Follow-up",
+    "proposals": "Penawaran/Demo",
+    "lastWeek": "Minggu lalu: {n}"
+  },
+  "rhythm": {
+    "title": "Ritme penjualan",
+    "subtitle": "Urutan follow-up otomatis untuk lead yang belum merespons, dan target aktivitas mingguan.",
+    "sequence": "Urutan follow-up",
+    "sequenceHint": "Hitungan hari sejak kontak pertama. Tiap kontak yang dicatat menjadwalkan langkah berikutnya selama lead masih \"Sudah dihubungi\"; berhenti otomatis begitu lead merespons (status berubah).",
+    "day": "Hari ke-",
+    "note": "Yang disampaikan",
+    "notePlaceholder": "mis. Kirim studi kasus, tawarkan audit alur order",
+    "remove": "Hapus langkah",
+    "add": "Tambah langkah",
+    "off": "Urutan kosong: follow-up tidak dijadwalkan otomatis.",
+    "targets": "Target per minggu (Senin–Minggu)",
+    "targetsHint": "Tampil di atas daftar Leads. Isi 0 untuk menyembunyikan target itu.",
+    "saved": "Ritme penjualan disimpan"
   }
 }

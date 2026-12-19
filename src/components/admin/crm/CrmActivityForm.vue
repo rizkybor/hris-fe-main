@@ -6,7 +6,7 @@ import { UiInput, UiButton, UiChips } from "@/components/ui";
 import { useCrmStore } from "@/stores/crm";
 import { useToastStore } from "@/stores/toast";
 import { errorMessage } from "@/helpers/errorHelper";
-import { ACTIVITY_TYPES, activityIcon, FOLLOW_UP_PRESETS, presetDate, toLocalInput } from "./crmActivity";
+import { ACTIVITY_TYPES, activityIcon, FOLLOW_UP_PRESETS, presetDate, toLocalInput, crmDateTime } from "./crmActivity";
 
 // Log a contact (or edit one) and set the next follow-up.
 const props = defineProps({
@@ -28,7 +28,10 @@ const { t } = useI18n();
 const store = useCrmStore();
 const toast = useToastStore();
 
-const blank = () => ({ type: props.defaultType, notes: "", occurred_at: "", follow_up_at: "", follow_up_note: "", close_previous: true });
+const blank = () => ({ type: props.defaultType, notes: "", occurred_at: "", follow_up_at: "", follow_up_note: "", close_previous: true, auto_follow_up: true });
+// A new contact with a lead and no follow-up chosen: the API schedules the
+// next step of the follow-up sequence while the lead hasn't answered.
+const offersSequence = computed(() => !props.activity && !!props.subject?.lead_id && followMode.value === "none" && form.value.type !== "note");
 const form = ref(blank());
 const followMode = ref("none"); // none | tomorrow | in3 | in7 | custom
 const customTime = ref(false);
@@ -83,8 +86,10 @@ async function submit() {
       saved = await store.updateActivity(props.activity.id, payload);
       toast.success(t("crm.activity.updated"));
     } else {
-      saved = await store.createActivity({ ...props.subject, ...payload, close_previous: props.hasOpenFollowUp ? f.close_previous : true });
-      toast.success(t("crm.activity.saved"));
+      const auto = offersSequence.value && f.auto_follow_up;
+      saved = await store.createActivity({ ...props.subject, ...payload, close_previous: props.hasOpenFollowUp ? f.close_previous : true, auto_follow_up: auto });
+      if (auto && saved?.follow_up_at) toast.success(t("crm.activity.saved"), t("crm.sequence.scheduled", { when: crmDateTime(saved.follow_up_at) }));
+      else toast.success(t("crm.activity.saved"));
       reset();
     }
     emit("saved", saved);
@@ -138,6 +143,10 @@ defineExpose({ saving, submit });
         <UiInput v-if="followMode === 'custom'" v-model="form.follow_up_at" type="datetime-local" :label="$t('crm.followUp.at')" required :error="err('follow_up_at')" />
         <UiInput v-model="form.follow_up_note" :label="$t('crm.followUp.note')" :placeholder="$t('crm.followUp.notePlaceholder')" :error="err('follow_up_note')" />
       </template>
+      <label v-if="offersSequence" class="flex items-start gap-2 text-ui-small text-ui-text cursor-pointer select-none">
+        <input v-model="form.auto_follow_up" type="checkbox" class="w-4 h-4 mt-0.5 accent-[rgb(var(--ui-ink))]" />
+        <span>{{ $t("crm.sequence.auto") }}<span class="block text-ui-cap text-ui-muted">{{ $t("crm.sequence.autoHint") }}</span></span>
+      </label>
       <label v-if="hasOpenFollowUp && !activity" class="flex items-center gap-2 text-ui-small text-ui-text cursor-pointer select-none">
         <input v-model="form.close_previous" type="checkbox" class="w-4 h-4 accent-[rgb(var(--ui-ink))]" />
         {{ $t("crm.followUp.closePrevious") }}
