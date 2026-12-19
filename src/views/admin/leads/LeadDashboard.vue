@@ -11,7 +11,8 @@ import LeadBulkEditModal from "@/components/admin/leads/LeadBulkEditModal.vue";
 import LeadConvertModal from "@/components/admin/leads/LeadConvertModal.vue";
 import LeadImportModal from "@/components/admin/leads/LeadImportModal.vue";
 import LeadWeeklyTargets from "@/components/admin/leads/LeadWeeklyTargets.vue";
-import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged } from "@/components/admin/leads/leadStatus";
+import LeadLostModal from "@/components/admin/leads/LeadLostModal.vue";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged, leadSourceOptions, lostReasonOptions, lostReasonLabel } from "@/components/admin/leads/leadStatus";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
 import { useToastStore } from "@/stores/toast";
@@ -27,7 +28,7 @@ const { leadsData, filterOptions } = storeToRefs(store);
 const alertModal = useAlertModalStore();
 const toast = useToastStore();
 
-const list = useListState("leads", { search: "", status: "", category: "", location: "", has_website: "", has_email: "", new_days: "", page: 1, per_page: 25 });
+const list = useListState("leads", { search: "", status: "", category: "", location: "", source: "", lost_reason: "", has_website: "", has_email: "", new_days: "", page: 1, per_page: 25 });
 const params = computed(() => ({ ...list }));
 
 let listShown = false;
@@ -50,6 +51,13 @@ const statusOptions = computed(() => leadStatusOptions());
 const statusFilterOptions = computed(() => [{ value: "", label: t("leads.list.allStatuses") }, ...statusOptions.value]);
 const categoryFilterOptions = computed(() => [{ value: "", label: t("leads.list.allCategories") }, ...filterOptions.value.categories.map((c) => ({ value: c, label: c }))]);
 const locationFilterOptions = computed(() => [{ value: "", label: t("leads.list.allLocations") }, ...filterOptions.value.locations.map((l) => ({ value: l, label: l }))]);
+const sourceFilterOptions = computed(() => [{ value: "", label: t("leads.list.allSources") }, ...leadSourceOptions(filterOptions.value.sources)]);
+const lostFilterOptions = computed(() => [{ value: "", label: t("leads.list.allLostReasons") }, ...lostReasonOptions(filterOptions.value.lost_reasons)]);
+// The lost-reason filter only means something on "Tidak tertarik".
+watch(
+  () => list.status,
+  (s) => s !== "not_interested" && list.lost_reason && (list.lost_reason = "")
+);
 const websiteFilterOptions = computed(() => [
   { value: "", label: t("leads.list.websiteAny") },
   { value: "0", label: t("leads.list.websiteNo") },
@@ -130,17 +138,33 @@ function openConvert(lead) {
   convertOpen.value = true;
 }
 
-async function changeStatus(lead, status) {
+async function changeStatus(lead, status, extra = {}) {
   if (status === lead.status) return;
-  const previous = { status: lead.status, status_changed_at: lead.status_changed_at };
+  // Lost: ask why first (optional), the change waits for the answer.
+  if (status === "not_interested" && !lostAsk.value.open) {
+    lostAsk.value = { open: true, lead, saving: false };
+    return;
+  }
+  const previous = { status: lead.status, status_changed_at: lead.status_changed_at, lost_reason: lead.lost_reason, lost_note: lead.lost_note };
   await optimistic({
     apply: () => {
-      Object.assign(lead, { status, status_changed_at: new Date().toISOString() });
+      Object.assign(lead, { status, status_changed_at: new Date().toISOString(), ...(status === "not_interested" ? extra : { lost_reason: null, lost_note: null }) });
       return () => Object.assign(lead, previous);
     },
-    request: () => store.updateLead(lead.id, { status }),
+    request: () => store.updateLead(lead.id, { status, ...extra }),
     success: t("leads.list.statusUpdated"),
   });
+}
+
+const lostAsk = ref({ open: false, lead: null, saving: false });
+async function confirmLost(reason) {
+  lostAsk.value.saving = true;
+  try {
+    await changeStatus(lostAsk.value.lead, "not_interested", reason);
+    if (reason.lost_reason) store.fetchFilterOptions();
+  } finally {
+    lostAsk.value = { open: false, lead: null, saving: false };
+  }
 }
 
 async function removeLead(lead) {
@@ -264,6 +288,8 @@ function onImported() {
         <UiSelect v-model="list.has_website" :options="websiteFilterOptions" class="md:w-[160px]" :aria-label="$t('leads.fields.website')" />
         <UiSelect v-model="list.category" :options="categoryFilterOptions" class="md:w-[180px]" :aria-label="$t('leads.fields.category')" />
         <UiSelect v-model="list.location" :options="locationFilterOptions" class="md:w-[170px]" :aria-label="$t('leads.fields.location')" />
+        <UiSelect v-model="list.source" :options="sourceFilterOptions" class="md:w-[170px]" :aria-label="$t('leads.fields.source')" />
+        <UiSelect v-if="list.status === 'not_interested'" v-model="list.lost_reason" :options="lostFilterOptions" class="md:w-[180px]" :aria-label="$t('leads.lost.reason')" />
         <UiSelect v-model="list.has_email" :options="emailFilterOptions" class="md:w-[150px]" :aria-label="$t('leads.fields.email')" />
         <UiSelect v-model="list.new_days" :options="newFilterOptions" class="md:w-[150px]" :aria-label="$t('leads.fields.firstSeen')" />
       </div>
@@ -326,6 +352,7 @@ function onImported() {
             <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="statusOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
             <UiBadge v-else>{{ $t(`leads.status.${row.status}`) }}</UiBadge>
             <p v-if="statusChanged(row)" class="text-ui-cap text-ui-faint mt-1 whitespace-nowrap" :title="statusChanged(row).title">{{ statusChanged(row).label }}</p>
+            <p v-if="row.status === 'not_interested' && row.lost_reason" class="text-ui-cap text-ui-muted mt-0.5 max-w-[180px] truncate" :title="row.lost_note || ''">{{ lostReasonLabel(row.lost_reason) }}</p>
           </div>
         </template>
         <template #cell-actions="{ row }">
@@ -353,7 +380,7 @@ function onImported() {
                 <UiButton v-if="whatsappUrl(row)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(row)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
                 <UiButton v-if="mailtoUrl(row)" size="sm" variant="secondary" :icon="Mail" :href="mailtoUrl(row)">{{ $t("leads.list.email") }}</UiButton>
               </div>
-              <p v-if="statusChanged(row)" class="text-ui-cap text-ui-faint" :title="statusChanged(row).title">{{ statusChanged(row).label }}</p>
+              <p v-if="statusChanged(row)" class="text-ui-cap text-ui-faint" :title="statusChanged(row).title">{{ statusChanged(row).label }}<span v-if="row.status === 'not_interested' && row.lost_reason" class="text-ui-muted"> · {{ lostReasonLabel(row.lost_reason) }}</span></p>
             </div>
           </div>
         </template>
@@ -367,6 +394,7 @@ function onImported() {
       </div>
     </section>
 
+    <LeadLostModal v-model:open="lostAsk.open" :lead="lostAsk.lead" :used="filterOptions.lost_reasons" :saving="lostAsk.saving" @submit="confirmLost" />
     <LeadEditDrawer v-model:open="drawerOpen" :lead="editing" @saved="onSaved" @convert="openConvert" />
     <LeadConvertModal v-model:open="convertOpen" :lead="converting" />
     <LeadImportModal v-model:open="importOpen" @imported="onImported" />
@@ -376,6 +404,8 @@ function onImported() {
       :saving="bulkSaving"
       :categories="filterOptions.categories"
       :locations="filterOptions.locations"
+      :sources="filterOptions.sources"
+      :lost-reasons="filterOptions.lost_reasons"
       @submit="bulkEdit"
     />
   </div>

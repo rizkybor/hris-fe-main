@@ -29,7 +29,8 @@
     "businessStatus": "Business status",
     "client": "Client",
     "email": "Email",
-    "contact": "Contact"
+    "contact": "Contact",
+    "source": "Lead source"
   },
   "list": {
     "title": "Leads Finder",
@@ -61,7 +62,9 @@
     "emailAny": "Email: any",
     "emailYes": "Has email",
     "emailNo": "No email",
-    "onlyPlatform": "Only {platform}"
+    "onlyPlatform": "Only {platform}",
+    "allSources": "All sources",
+    "allLostReasons": "All reasons"
   },
   "bulk": {
     "selected": "{count} selected",
@@ -423,5 +426,58 @@
     "targets": "Weekly targets (Monday–Sunday)",
     "targetsHint": "Shown above the Leads list. Set 0 to hide a target.",
     "saved": "Sales rhythm saved"
+  },
+  "sourceHint": "Where this lead came from. Filled in automatically by searches/imports; change it when the lead came from a referral, an event, etc.",
+  "source": {
+    "google_maps": "Google Maps",
+    "google_search": "Google search",
+    "import": "Import",
+    "referral": "Referral",
+    "website": "Website",
+    "instagram": "Instagram",
+    "whatsapp": "WhatsApp",
+    "event": "Event/Expo",
+    "other": "Other"
+  },
+  "choice": {
+    "custom": "Type your own…",
+    "placeholder": "Type here"
+  },
+  "lost": {
+    "title": "Lost reason",
+    "hint": "Optional but useful: the report shows the most common reasons so the pitch can improve.",
+    "reason": "Reason",
+    "pick": "Pick a reason",
+    "note": "Note",
+    "notePlaceholder": "e.g. Already uses a system from head office",
+    "askTitle": "Why not interested?",
+    "askHint": "{name} is marked Not interested. The reason helps improve the next pitch.",
+    "skip": "Skip",
+    "save": "Save",
+    "reasons": {
+      "no_need": "No need yet",
+      "budget": "Budget too small",
+      "has_vendor": "Already has a vendor/system",
+      "timing": "Not the right time",
+      "no_response": "No response",
+      "not_decision_maker": "Not the decision maker",
+      "other": "Other"
+    },
+    "reportTitle": "Lost reasons",
+    "reportSubtitle": "Leads marked Not interested in the last {days} days.",
+    "afterInterest": "{n} had shown interest",
+    "total": "Total lost",
+    "withoutReason": "No reason",
+    "byStage": "Lost after stage",
+    "empty": "No lost leads in this period",
+    "emptyHint": "The reason is filled in when the status changes to Not interested."
+  },
+  "sources": {
+    "title": "Lead sources",
+    "subtitle": "Leads that came in during the last {days} days per source, and how many became qualified.",
+    "found": "In",
+    "unknown": "Unknown",
+    "mobileRow": "{total} in · {contacted} contacted · {qualified} qualified · {deal} deal · {rate}%",
+    "empty": "No leads came in during this period"
   }
 }
