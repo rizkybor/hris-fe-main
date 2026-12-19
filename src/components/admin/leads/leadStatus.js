@@ -11,6 +11,19 @@ const TONES = { new: "neutral", contacted: "info", interested: "warn", qualified
 // What makes a lead "Berkualitas": a checklist that guides, not a gate.
 export const QUALIFICATION_ITEMS = ["need", "decision_maker", "budget", "timeline"];
 
+// Where a lead came from and why a lost one was lost. Suggestion lists only:
+// the API accepts any short text (e.g. an event name), shown as it is.
+export const LEAD_SOURCES = ["google_maps", "google_search", "import", "referral", "website", "instagram", "whatsapp", "event", "other"];
+export const LOST_REASONS = ["no_need", "budget", "has_vendor", "timing", "no_response", "not_decision_maker", "other"];
+
+export const leadSourceLabel = (value) => (!value ? "" : LEAD_SOURCES.includes(value) ? t(`leads.source.${value}`) : value);
+export const lostReasonLabel = (value) => (!value ? "" : LOST_REASONS.includes(value) ? t(`leads.lost.reasons.${value}`) : value);
+
+// Presets first, then values typed in before (from filter-options).
+const withUsed = (presets, used, label) => [...new Set([...presets, ...(used || [])])].map((value) => ({ value, label: label(value) }));
+export const leadSourceOptions = (used) => withUsed(LEAD_SOURCES, used, leadSourceLabel);
+export const lostReasonOptions = (used) => withUsed(LOST_REASONS, used, lostReasonLabel);
+
 export const leadStatusOptions = () => LEAD_STATUSES.map((value) => ({ value, label: t(`leads.status.${value}`), tone: TONES[value] }));
 
 export const leadStatusTone = (status) => TONES[status] || "neutral";

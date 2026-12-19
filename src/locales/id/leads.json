@@ -29,7 +29,8 @@
     "businessStatus": "Status bisnis",
     "client": "Client",
     "email": "Email",
-    "contact": "Kontak"
+    "contact": "Kontak",
+    "source": "Sumber lead"
   },
   "list": {
     "title": "Pencari Leads",
@@ -61,7 +62,9 @@
     "emailAny": "Email: semua",
     "emailYes": "Punya email",
     "emailNo": "Tanpa email",
-    "onlyPlatform": "Hanya {platform}"
+    "onlyPlatform": "Hanya {platform}",
+    "allSources": "Semua sumber",
+    "allLostReasons": "Semua alasan"
   },
   "bulk": {
     "selected": "{count} dipilih",
@@ -423,5 +426,58 @@
     "targets": "Target per minggu (Senin–Minggu)",
     "targetsHint": "Tampil di atas daftar Leads. Isi 0 untuk menyembunyikan target itu.",
     "saved": "Ritme penjualan disimpan"
+  },
+  "sourceHint": "Dari mana lead ini didapat. Terisi otomatis dari pencarian/impor; ubah bila lead datang dari referensi, event, dll.",
+  "source": {
+    "google_maps": "Google Maps",
+    "google_search": "Pencarian Google",
+    "import": "Impor",
+    "referral": "Referensi",
+    "website": "Website",
+    "instagram": "Instagram",
+    "whatsapp": "WhatsApp",
+    "event": "Event/Pameran",
+    "other": "Lainnya"
+  },
+  "choice": {
+    "custom": "Tulis sendiri…",
+    "placeholder": "Tulis di sini"
+  },
+  "lost": {
+    "title": "Alasan gagal",
+    "hint": "Opsional, tapi membantu: laporan menunjukkan alasan yang paling sering supaya pitch bisa diperbaiki.",
+    "reason": "Alasan",
+    "pick": "Pilih alasan",
+    "note": "Catatan",
+    "notePlaceholder": "mis. Sudah pakai sistem dari kantor pusat",
+    "askTitle": "Kenapa tidak tertarik?",
+    "askHint": "{name} ditandai Tidak tertarik. Alasannya membantu memperbaiki pitch berikutnya.",
+    "skip": "Lewati",
+    "save": "Simpan",
+    "reasons": {
+      "no_need": "Belum butuh",
+      "budget": "Budget tidak cukup",
+      "has_vendor": "Sudah punya vendor/sistem",
+      "timing": "Belum waktunya",
+      "no_response": "Tidak ada respon",
+      "not_decision_maker": "Bukan pengambil keputusan",
+      "other": "Lainnya"
+    },
+    "reportTitle": "Alasan gagal",
+    "reportSubtitle": "Leads yang ditandai Tidak tertarik dalam {days} hari terakhir.",
+    "afterInterest": "{n} sempat tertarik",
+    "total": "Total gagal",
+    "withoutReason": "Tanpa alasan",
+    "byStage": "Gagal setelah tahap",
+    "empty": "Belum ada lead gagal di periode ini",
+    "emptyHint": "Alasan diisi saat status diubah ke Tidak tertarik."
+  },
+  "sources": {
+    "title": "Sumber lead",
+    "subtitle": "Leads yang masuk dalam {days} hari terakhir per sumber, dan berapa yang jadi berkualitas.",
+    "found": "Masuk",
+    "unknown": "Tidak diketahui",
+    "mobileRow": "{total} masuk · {contacted} dihubungi · {qualified} berkualitas · {deal} deal · {rate}%",
+    "empty": "Belum ada lead masuk di periode ini"
   }
 }
