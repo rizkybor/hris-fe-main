@@ -4,11 +4,12 @@ import { useI18n } from "vue-i18n";
 import { MapPin, Phone, Globe, Star, MessageCircle, ExternalLink, Save, Handshake, Mail, UserRound } from "lucide-vue-next";
 import { UiDrawer, UiInput, UiSelect, UiButton, UiBadge, UiChips } from "@/components/ui";
 import CrmActivityPanel from "@/components/admin/crm/CrmActivityPanel.vue";
+import LeadChoiceField from "./LeadChoiceField.vue";
 import { useLeadStore } from "@/stores/lead";
 import { useToastStore } from "@/stores/toast";
 import { errorMessage } from "@/helpers/errorHelper";
 import { can } from "@/helpers/permissionHelper";
-import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged, QUALIFICATION_ITEMS } from "./leadStatus";
+import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged, QUALIFICATION_ITEMS, leadSourceOptions, lostReasonOptions } from "./leadStatus";
 
 const props = defineProps({
   lead: { type: Object, default: null },
@@ -37,9 +38,10 @@ watch(
   () => [props.lead, open.value],
   () => {
     if (!props.lead) return;
-    const { name, phone, email, category, location, address, status, notes, qualification } = props.lead;
+    const { name, phone, email, category, location, address, status, notes, qualification, source, lost_reason, lost_note } = props.lead;
     form.value = {
       name, phone: phone || "", email: email || "", category: category || "", location: location || "", address: address || "", status, notes: notes || "",
+      source: source || "", lost_reason: lost_reason || "", lost_note: lost_note || "",
       ...Object.fromEntries(CONTACT_FIELDS.map((k) => [k, props.lead[k] || ""])),
       qualification: Object.fromEntries(QUALIFICATION_ITEMS.map((k) => [k, !!qualification?.[k]])),
     };
@@ -68,6 +70,8 @@ function onLogged(activity) {
 }
 
 const statusOptions = computed(() => leadStatusOptions());
+const sourceOptions = computed(() => leadSourceOptions(store.filterOptions.sources));
+const reasonOptions = computed(() => lostReasonOptions(store.filterOptions.lost_reasons));
 
 // Qualification checklist: 3+ of 4 ticked while not yet "Berkualitas" → suggest moving it.
 const qualificationScore = computed(() => QUALIFICATION_ITEMS.filter((k) => form.value.qualification?.[k]).length);
@@ -80,7 +84,9 @@ async function save() {
   try {
     // Only send email when it changed, so a site-found email keeps its source.
     const payload = { ...form.value, email: form.value.email.trim() || null };
-    CONTACT_FIELDS.forEach((k) => (payload[k] = payload[k].trim() || null));
+    [...CONTACT_FIELDS, "source", "lost_reason", "lost_note"].forEach((k) => (payload[k] = payload[k].trim() || null));
+    // A reason only means something on a lost lead (the API drops it otherwise).
+    if (payload.status !== "not_interested") ["lost_reason", "lost_note"].forEach((k) => delete payload[k]);
     if ((props.lead.email || null) === payload.email) delete payload.email;
     const lead = await store.updateLead(props.lead.id, payload);
     toast.success(t("leads.edit.saved"));
@@ -128,6 +134,12 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
 
       <form v-show="tab === 'detail'" id="lead-edit-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" @submit.prevent="save">
         <UiSelect v-model="form.status" :options="statusOptions" :label="$t('leads.fields.status')" :hint="statusChanged(lead)?.title || ''" :disabled="!canEdit" :error="err('status')" class="md:col-span-2" />
+        <fieldset v-if="form.status === 'not_interested'" class="md:col-span-2 rounded-ui-card border border-ui-line p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <legend class="px-1 text-ui-small font-medium text-ui-ink">{{ $t("leads.lost.title") }}</legend>
+          <p class="md:col-span-2 text-ui-cap text-ui-muted -mt-1">{{ $t("leads.lost.hint") }}</p>
+          <LeadChoiceField v-model="form.lost_reason" :options="reasonOptions" :label="$t('leads.lost.reason')" :empty-label="$t('leads.lost.pick')" :disabled="!canEdit" :error="err('lost_reason')" />
+          <UiInput v-model="form.lost_note" :label="$t('leads.lost.note')" :placeholder="$t('leads.lost.notePlaceholder')" :disabled="!canEdit" :error="err('lost_note')" />
+        </fieldset>
         <fieldset class="md:col-span-2 rounded-ui-card border border-ui-line p-4 space-y-2.5">
           <legend class="px-1 text-ui-small font-medium text-ui-ink">{{ $t("leads.qualification.title") }} · <span class="tabular-nums text-ui-muted">{{ qualificationScore }}/{{ QUALIFICATION_ITEMS.length }}</span></legend>
           <p class="text-ui-cap text-ui-muted">{{ $t("leads.qualification.hint") }}</p>
@@ -155,6 +167,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
         <UiInput v-model="form.email" type="email" :label="$t('leads.fields.email')" :hint="lead.has_website && !lead.email && lead.email_checked_at ? $t('leads.email.notFoundHint') : $t('leads.email.manualHint')" :disabled="!canEdit" :error="err('email')" />
         <UiInput v-model="form.category" :label="$t('leads.fields.category')" :disabled="!canEdit" :error="err('category')" />
         <UiInput v-model="form.location" :label="$t('leads.fields.location')" :disabled="!canEdit" :error="err('location')" />
+        <LeadChoiceField v-model="form.source" :options="sourceOptions" :label="$t('leads.fields.source')" :hint="$t('leads.sourceHint')" :disabled="!canEdit" :error="err('source')" />
         <UiInput v-model="form.address" :label="$t('leads.fields.address')" :rows="2" :disabled="!canEdit" :error="err('address')" class="md:col-span-2" />
       </form>
     </div>

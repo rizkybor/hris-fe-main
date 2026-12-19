@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink, Mail } from "lucide-vue-next";
 import { UiPageHeader, UiStat, UiCard, UiChips, UiTable, UiEmpty, UiBadge, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
-import { leadStatusTone, leadStatusOptions, statusChanged, whatsappUrl } from "@/components/admin/leads/leadStatus";
+import { leadStatusTone, leadStatusOptions, statusChanged, whatsappUrl, leadSourceLabel, lostReasonLabel } from "@/components/admin/leads/leadStatus";
 import { can } from "@/helpers/permissionHelper";
 import { optimistic } from "@/utils/optimistic";
 import { useLeadStore } from "@/stores/lead";
@@ -105,6 +105,19 @@ const qualityColumns = computed(() => [
   { key: "deal", label: t("leads.status.deal"), align: "right", width: 80 },
   { key: "rate", label: t("leads.funnel.rate"), align: "right", width: 120 },
 ]);
+
+// --- Lead sources & lost reasons --------------------------------------------------
+const sourceRows = computed(() => (report.value?.by_source || []).map((r) => ({ ...r, label: r.source ? leadSourceLabel(r.source) : t("leads.sources.unknown") })));
+const sourceColumns = computed(() => [
+  { key: "label", label: t("leads.fields.source") },
+  { key: "total", label: t("leads.sources.found"), align: "right", width: 90 },
+  { key: "contacted", label: t("leads.funnel.contacted"), align: "right", width: 100 },
+  { key: "qualified", label: t("leads.funnel.qualified"), align: "right", width: 100 },
+  { key: "deal", label: t("leads.status.deal"), align: "right", width: 70 },
+  { key: "rate", label: t("leads.funnel.rate"), align: "right", width: 120 },
+]);
+const lost = computed(() => report.value?.lost || { total: 0, without_reason: 0, reasons: [], by_stage: [] });
+const lostTop = computed(() => Math.max(1, ...lost.value.reasons.map((r) => r.total)));
 
 // --- Breakdown lists ------------------------------------------------------------
 const maxOf = (rows) => Math.max(1, ...rows.map((r) => r.total));
@@ -209,6 +222,51 @@ const websiteColumns = computed(() => [
           </template>
           <template #empty><UiEmpty :title="$t('leads.funnel.empty')" compact /></template>
         </UiTable>
+      </UiCard>
+    </div>
+
+    <!-- Where good leads come from, and why leads are lost. -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <UiCard :title="$t('leads.sources.title')" :subtitle="$t('leads.sources.subtitle', { days })" :padded="false" class="lg:col-span-3">
+        <UiTable :columns="sourceColumns" :rows="sourceRows" :loading="loading && !report" :skeleton-rows="4" :class="scrollTable">
+          <template #cell-rate="{ row }"><span class="tabular-nums" :class="row.qualified ? 'text-ui-ink font-medium' : 'text-ui-faint'">{{ row.rate === null ? "—" : `${row.rate}%` }}</span></template>
+          <template #mobile="{ row }">
+            <div class="px-4 py-3 text-ui-small">
+              <p class="font-medium text-ui-ink break-words">{{ row.label }}</p>
+              <p class="text-ui-cap text-ui-muted tabular-nums">{{ $t("leads.sources.mobileRow", { total: row.total, contacted: row.contacted, qualified: row.qualified, deal: row.deal, rate: row.rate ?? "—" }) }}</p>
+            </div>
+          </template>
+          <template #empty><UiEmpty :title="$t('leads.sources.empty')" compact /></template>
+        </UiTable>
+      </UiCard>
+      <UiCard :title="$t('leads.lost.reportTitle')" :subtitle="$t('leads.lost.reportSubtitle', { days })" class="lg:col-span-2">
+        <template v-if="lost.total">
+          <ul v-if="lost.reasons.length" class="space-y-3">
+            <li v-for="row in lost.reasons" :key="row.reason" class="text-ui-small">
+              <div class="flex justify-between gap-3 mb-1">
+                <span class="text-ui-ink min-w-0 truncate" :title="lostReasonLabel(row.reason)">{{ lostReasonLabel(row.reason) }}</span>
+                <span class="tabular-nums text-ui-muted shrink-0">{{ row.total }}<span class="text-ui-faint"> · {{ row.share }}%</span></span>
+              </div>
+              <div class="h-1.5 rounded-full bg-ui-subtle overflow-hidden"><div class="h-full rounded-full bg-ui-bad" :style="{ width: `${(row.total / lostTop) * 100}%` }"></div></div>
+              <p v-if="row.after_interest" class="text-ui-cap text-ui-faint mt-0.5">{{ $t("leads.lost.afterInterest", { n: row.after_interest }) }}</p>
+            </li>
+          </ul>
+          <dl class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-ui-line">
+            <div>
+              <dt class="text-ui-cap text-ui-muted">{{ $t("leads.lost.total") }}</dt>
+              <dd class="text-ui-small font-medium text-ui-ink tabular-nums">{{ lost.total }}</dd>
+            </div>
+            <div>
+              <dt class="text-ui-cap text-ui-muted">{{ $t("leads.lost.withoutReason") }}</dt>
+              <dd class="text-ui-small font-medium tabular-nums" :class="lost.without_reason ? 'text-ui-warn' : 'text-ui-ink'">{{ lost.without_reason }}</dd>
+            </div>
+            <div v-if="lost.by_stage.length" class="col-span-2">
+              <dt class="text-ui-cap text-ui-muted">{{ $t("leads.lost.byStage") }}</dt>
+              <dd class="text-ui-small text-ui-ink tabular-nums">{{ lost.by_stage.map((r) => `${$t(`leads.status.${r.stage}`)} ${r.total}`).join(" · ") }}</dd>
+            </div>
+          </dl>
+        </template>
+        <UiEmpty v-else-if="report" :title="$t('leads.lost.empty')" :message="$t('leads.lost.emptyHint')" compact />
       </UiCard>
     </div>
 
