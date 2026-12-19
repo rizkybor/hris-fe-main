@@ -234,6 +234,17 @@ export const useLeadStore = defineStore("leads", {
       return response.data.data;
     },
 
+    // Sales rhythm: this week's progress against the weekly targets.
+    async fetchWeeklyProgress() {
+      const response = await axiosInstance.get("/leads/weekly-progress");
+      return response.data.data;
+    },
+
+    async saveRhythm(payload) {
+      const response = await axiosInstance.put("/leads/settings/rhythm", payload);
+      return response.data.data;
+    },
+
     async fetchSearchOverview() {
       const response = await axiosInstance.get("/leads/search-runs/overview");
       this.searchOverview = response.data.data;

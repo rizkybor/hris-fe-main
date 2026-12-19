@@ -389,5 +389,39 @@
     "empty": "No leads contacted in this period yet",
     "emptyHint": "Stages are recorded automatically when the follow-up status changes.",
     "mobileRow": "{contacted} contacted · {qualified} qualified · {deal} deal · {rate}%"
+  },
+  "contact": {
+    "title": "Contact person (decision maker)",
+    "hint": "The owner, director or purchasing manager who decides. WhatsApp & email in the list use this contact when filled in.",
+    "name": "Name",
+    "role": "Role",
+    "rolePlaceholder": "e.g. Owner, Purchasing Manager",
+    "phone": "Mobile/WhatsApp",
+    "phoneHint": "A personal number, not the office line.",
+    "email": "Email",
+    "linkedin": "LinkedIn"
+  },
+  "weekly": {
+    "title": "This week's targets",
+    "daysLeft": "{n} day left | {n} days left",
+    "contacts": "New contacts",
+    "follow_ups": "Follow-ups",
+    "proposals": "Offers/Demos",
+    "lastWeek": "Last week: {n}"
+  },
+  "rhythm": {
+    "title": "Sales rhythm",
+    "subtitle": "An automatic follow-up sequence for leads that haven't answered, and weekly activity targets.",
+    "sequence": "Follow-up sequence",
+    "sequenceHint": "Days since the first contact. Each logged contact schedules the next step while the lead is still \"Contacted\"; it stops as soon as the lead answers (status changes).",
+    "day": "Day",
+    "note": "What to say",
+    "notePlaceholder": "e.g. Send a case study, offer an order-flow audit",
+    "remove": "Remove step",
+    "add": "Add step",
+    "off": "No steps: follow-ups aren't scheduled automatically.",
+    "targets": "Weekly targets (Monday–Sunday)",
+    "targetsHint": "Shown above the Leads list. Set 0 to hide a target.",
+    "saved": "Sales rhythm saved"
   }
 }

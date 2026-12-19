@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch, computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { MapPin, Phone, Globe, Star, MessageCircle, ExternalLink, Save, Handshake, Mail } from "lucide-vue-next";
+import { MapPin, Phone, Globe, Star, MessageCircle, ExternalLink, Save, Handshake, Mail, UserRound } from "lucide-vue-next";
 import { UiDrawer, UiInput, UiSelect, UiButton, UiBadge, UiChips } from "@/components/ui";
 import CrmActivityPanel from "@/components/admin/crm/CrmActivityPanel.vue";
 import { useLeadStore } from "@/stores/lead";
@@ -30,6 +30,8 @@ const tabOptions = computed(() => [
 ]);
 const errors = ref({});
 const saving = ref(false);
+// The decision maker (owner / purchasing manager): who the follow-ups are with.
+const CONTACT_FIELDS = ["contact_name", "contact_role", "contact_phone", "contact_email", "contact_linkedin"];
 
 watch(
   () => [props.lead, open.value],
@@ -38,6 +40,7 @@ watch(
     const { name, phone, email, category, location, address, status, notes, qualification } = props.lead;
     form.value = {
       name, phone: phone || "", email: email || "", category: category || "", location: location || "", address: address || "", status, notes: notes || "",
+      ...Object.fromEntries(CONTACT_FIELDS.map((k) => [k, props.lead[k] || ""])),
       qualification: Object.fromEntries(QUALIFICATION_ITEMS.map((k) => [k, !!qualification?.[k]])),
     };
     errors.value = {};
@@ -77,6 +80,7 @@ async function save() {
   try {
     // Only send email when it changed, so a site-found email keeps its source.
     const payload = { ...form.value, email: form.value.email.trim() || null };
+    CONTACT_FIELDS.forEach((k) => (payload[k] = payload[k].trim() || null));
     if ((props.lead.email || null) === payload.email) delete payload.email;
     const lead = await store.updateLead(props.lead.id, payload);
     toast.success(t("leads.edit.saved"));
@@ -103,6 +107,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
           <span v-if="lead.rating" class="inline-flex items-center gap-1 text-ui-muted"><Star class="w-3.5 h-3.5" /> {{ lead.rating }} · {{ lead.review_count }} {{ $t("leads.fields.reviews").toLowerCase() }}</span>
           <UiBadge v-if="lead.client" tone="accent"><Handshake class="w-3 h-3 mr-1 inline" />{{ lead.client.name }}</UiBadge>
         </div>
+        <p v-if="lead.contact_name" class="flex gap-2 text-ui-ink"><UserRound class="w-4 h-4 shrink-0 mt-0.5 text-ui-muted" /><span>{{ lead.contact_name }}<span v-if="lead.contact_role" class="text-ui-muted"> · {{ lead.contact_role }}</span></span></p>
         <p v-if="lead.address" class="flex gap-2 text-ui-muted"><MapPin class="w-4 h-4 shrink-0 mt-0.5" />{{ lead.address }}</p>
         <p v-if="lead.phone" class="flex gap-2 text-ui-muted"><Phone class="w-4 h-4 shrink-0 mt-0.5" />{{ lead.phone }}</p>
         <p v-if="lead.email" class="flex gap-2 text-ui-muted break-all"><Mail class="w-4 h-4 shrink-0 mt-0.5" />{{ lead.email }}<span class="text-ui-faint">· {{ $t(`leads.email.source.${lead.email_source || "manual"}`) }}</span></p>
@@ -110,6 +115,7 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
         <div class="flex flex-wrap gap-2 pt-1">
           <UiButton v-if="whatsappUrl(lead)" size="sm" variant="secondary" :icon="MessageCircle" :href="whatsappUrl(lead)" target="_blank" rel="noopener">{{ $t("leads.list.whatsapp") }}</UiButton>
           <UiButton v-if="mailtoUrl(lead)" size="sm" variant="secondary" :icon="Mail" :href="mailtoUrl(lead)">{{ $t("leads.list.email") }}</UiButton>
+          <UiButton v-if="lead.contact_linkedin" size="sm" variant="secondary" :icon="ExternalLink" :href="lead.contact_linkedin" target="_blank" rel="noopener">LinkedIn</UiButton>
           <UiButton v-if="lead.maps_url" size="sm" variant="secondary" :icon="ExternalLink" :href="lead.maps_url" target="_blank" rel="noopener">{{ $t("leads.list.openMaps") }}</UiButton>
           <UiButton v-if="can('leads-convert') && !lead.client_id" size="sm" variant="secondary" :icon="Handshake" @click="emit('convert', lead)">{{ $t("leads.list.convert") }}</UiButton>
         </div>
@@ -133,6 +139,15 @@ const err = (key) => (errors.value[key] ? errors.value[key].join(", ") : "");
             <span class="text-ui-cap text-ui-accent">{{ $t("leads.qualification.suggest") }}</span>
             <UiButton size="sm" variant="secondary" @click="form.status = 'qualified'">{{ $t("leads.qualification.markQualified") }}</UiButton>
           </div>
+        </fieldset>
+        <fieldset class="md:col-span-2 rounded-ui-card border border-ui-line p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <legend class="px-1 text-ui-small font-medium text-ui-ink">{{ $t("leads.contact.title") }}</legend>
+          <p class="md:col-span-2 text-ui-cap text-ui-muted -mt-1">{{ $t("leads.contact.hint") }}</p>
+          <UiInput v-model="form.contact_name" :label="$t('leads.contact.name')" :disabled="!canEdit" :error="err('contact_name')" />
+          <UiInput v-model="form.contact_role" :label="$t('leads.contact.role')" :placeholder="$t('leads.contact.rolePlaceholder')" :disabled="!canEdit" :error="err('contact_role')" />
+          <UiInput v-model="form.contact_phone" :label="$t('leads.contact.phone')" :hint="$t('leads.contact.phoneHint')" :disabled="!canEdit" :error="err('contact_phone')" />
+          <UiInput v-model="form.contact_email" type="email" :label="$t('leads.contact.email')" :disabled="!canEdit" :error="err('contact_email')" />
+          <UiInput v-model="form.contact_linkedin" type="url" :label="$t('leads.contact.linkedin')" placeholder="https://www.linkedin.com/in/…" :disabled="!canEdit" :error="err('contact_linkedin')" class="md:col-span-2" />
         </fieldset>
         <UiInput v-model="form.notes" :label="$t('leads.fields.notes')" :rows="7" :disabled="!canEdit" :error="err('notes')" class="md:col-span-2" />
         <UiInput v-model="form.name" :label="$t('leads.fields.name')" required :disabled="!canEdit" :error="err('name')" class="md:col-span-2" />

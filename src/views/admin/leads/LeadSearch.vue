@@ -6,6 +6,7 @@ import { UiPageHeader, UiCard, UiStat, UiButton, UiAlert, UiTable, UiBadge, UiEm
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadApifySettings from "@/components/admin/leads/LeadApifySettings.vue";
 import LeadSerperSettings from "@/components/admin/leads/LeadSerperSettings.vue";
+import LeadRhythmSettings from "@/components/admin/leads/LeadRhythmSettings.vue";
 import LeadTemplateModal from "@/components/admin/leads/LeadTemplateModal.vue";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
@@ -280,6 +281,7 @@ onMounted(() => Promise.all([loadOverview(), loadSettings()]));
     <template v-if="can('leads-setting')">
       <LeadApifySettings v-if="provider === 'apify'" @saved="loadOverview" />
       <LeadSerperSettings v-else @saved="loadOverview" />
+      <LeadRhythmSettings />
     </template>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
