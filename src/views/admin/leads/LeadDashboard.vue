@@ -10,6 +10,7 @@ import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
 import LeadBulkEditModal from "@/components/admin/leads/LeadBulkEditModal.vue";
 import LeadConvertModal from "@/components/admin/leads/LeadConvertModal.vue";
 import LeadImportModal from "@/components/admin/leads/LeadImportModal.vue";
+import LeadWeeklyTargets from "@/components/admin/leads/LeadWeeklyTargets.vue";
 import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged } from "@/components/admin/leads/leadStatus";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
@@ -206,7 +207,11 @@ function afterRemoval() {
   else refresh({ force: true });
 }
 
-const onSaved = () => store.fetchFilterOptions();
+const weeklyTargets = ref(null);
+const onSaved = () => {
+  store.fetchFilterOptions();
+  weeklyTargets.value?.reload();
+};
 
 // --- Delete every lead (e.g. before re-uploading a fresh CSV) -----------------
 const deletingAll = ref(false);
@@ -249,6 +254,8 @@ function onImported() {
         </div>
       </template>
     </UiPageHeader>
+
+    <LeadWeeklyTargets ref="weeklyTargets" />
 
     <section class="bg-ui-surface border border-ui-line rounded-ui-card min-w-0 overflow-hidden">
       <div class="px-4 sm:px-5 py-3.5 grid grid-cols-2 md:flex md:flex-wrap md:items-center gap-2 border-b border-ui-line">
@@ -304,6 +311,7 @@ function onImported() {
           </div>
         </template>
         <template #cell-contact="{ row }">
+          <p v-if="row.contact_name" class="text-ui-small font-medium text-ui-ink truncate max-w-[220px]">{{ row.contact_name }}<span v-if="row.contact_role" class="font-normal text-ui-muted"> · {{ row.contact_role }}</span></p>
           <p class="text-ui-small tabular-nums">{{ row.phone || "—" }}</p>
           <p v-if="row.email" class="text-ui-cap text-ui-muted truncate max-w-[220px]">{{ row.email }}</p>
         </template>
@@ -336,6 +344,7 @@ function onImported() {
             <div class="flex-1 min-w-0 space-y-1.5">
               <p class="font-medium text-ui-ink break-words">{{ row.name }}</p>
               <p class="text-ui-cap text-ui-muted break-words">{{ [row.category, row.location].filter(Boolean).join(" · ") }} · {{ row.phone || "—" }}</p>
+              <p v-if="row.contact_name" class="text-ui-cap text-ui-ink break-words">{{ row.contact_name }}<span v-if="row.contact_role" class="text-ui-muted"> · {{ row.contact_role }}</span></p>
               <p v-if="row.email" class="text-ui-cap text-ui-muted break-all">{{ row.email }}</p>
               <div class="flex flex-wrap items-center gap-2" @click.stop>
                 <UiBadge v-if="websiteBadge(row)" :tone="websiteBadge(row).tone" dot>{{ websiteBadge(row).label }}</UiBadge>
