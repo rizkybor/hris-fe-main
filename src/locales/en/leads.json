@@ -479,5 +479,14 @@
     "unknown": "Unknown",
     "mobileRow": "{total} in · {contacted} contacted · {qualified} qualified · {deal} deal · {rate}%",
     "empty": "No leads came in during this period"
+  },
+  "followUps": {
+    "button": "Schedule follow-ups",
+    "hint": "For \"Contacted\" leads without a follow-up: scheduled from the sequence, counted from the first contact date. Overdue steps are due today.",
+    "scheduled": "{count} follow-up scheduled | {count} follow-ups scheduled",
+    "none": "No new follow-ups scheduled",
+    "skippedPlanned": "{count} already have a follow-up",
+    "skippedStatus": "{count} not \"Contacted\"",
+    "skippedDone": "{count} finished the sequence"
   }
 }

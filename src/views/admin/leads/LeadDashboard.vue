@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash-es";
-import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Download, Mail, MailSearch, Trash } from "lucide-vue-next";
+import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Download, Mail, MailSearch, Trash, CalendarClock } from "lucide-vue-next";
 import { UiPageHeader, UiButton, UiInput, UiSelect, UiTable, UiBadge, UiEmpty, UiPagination, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
@@ -181,6 +181,28 @@ async function removeLead(lead) {
 }
 
 // --- Bulk actions -------------------------------------------------------------
+// Schedule the due sequence step for selected "Sudah dihubungi" leads
+// without a follow-up (e.g. status changed by hand, no contact logged).
+const scheduling = ref(false);
+async function bulkScheduleFollowUps() {
+  scheduling.value = true;
+  try {
+    const { scheduled, skipped } = await store.bulkScheduleFollowUps(selectedIds.value);
+    const notes = [
+      skipped.has_follow_up && t("leads.followUps.skippedPlanned", { count: skipped.has_follow_up }),
+      skipped.not_contacted && t("leads.followUps.skippedStatus", { count: skipped.not_contacted }),
+      skipped.sequence_done && t("leads.followUps.skippedDone", { count: skipped.sequence_done }),
+    ].filter(Boolean);
+    const title = scheduled ? t("leads.followUps.scheduled", { count: scheduled }, scheduled) : t("leads.followUps.none");
+    scheduled ? toast.success(title, notes.join(" · ")) : toast.info(title, notes.join(" · "));
+    if (scheduled) clearSelection();
+  } catch (err) {
+    toast.error(t("common.toast.error"), errorMessage(err, ""));
+  } finally {
+    scheduling.value = false;
+  }
+}
+
 async function bulkFindEmails() {
   try {
     const queued = await store.findEmails(selectedIds.value);
@@ -304,6 +326,7 @@ function onImported() {
           <span class="text-ui-small font-medium text-ui-ink">{{ $t("leads.bulk.selected", { count: selectedIds.length }) }}</span>
           <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
             <UiButton v-if="can('leads-edit')" size="sm" variant="secondary" :icon="Pencil" @click="bulkOpen = true">{{ $t("leads.bulk.edit") }}</UiButton>
+            <UiButton v-if="can('leads-edit')" size="sm" variant="secondary" :icon="CalendarClock" :loading="scheduling" :title="$t('leads.followUps.hint')" @click="bulkScheduleFollowUps">{{ $t("leads.followUps.button") }}</UiButton>
             <UiButton v-if="can('leads-search')" size="sm" variant="secondary" :icon="MailSearch" @click="bulkFindEmails">{{ $t("leads.email.findSelected") }}</UiButton>
             <UiButton size="sm" variant="secondary" :icon="Download" :loading="exporting" @click="exportLeads(selectedIds)">{{ $t("leads.export.selected") }}</UiButton>
             <UiButton v-if="can('leads-delete')" size="sm" variant="danger" :icon="Trash2" @click="bulkDelete">{{ $t("leads.bulk.delete") }}</UiButton>
