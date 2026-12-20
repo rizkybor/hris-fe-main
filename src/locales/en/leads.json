@@ -488,5 +488,19 @@
     "skippedPlanned": "{count} already have a follow-up",
     "skippedStatus": "{count} not \"Contacted\"",
     "skippedDone": "{count} finished the sequence"
+  },
+  "create": {
+    "button": "Add lead",
+    "title": "Add lead",
+    "hint": "For leads that come to you: Instagram DMs, WhatsApp chats, referrals, people met at events. Website form leads are added automatically.",
+    "name": "Business / person name",
+    "namePlaceholder": "e.g. PT Bahari Supply",
+    "businessPhone": "Office phone",
+    "notesPlaceholder": "e.g. IG DM, asked about an order system for 3 branches",
+    "save": "Save lead",
+    "saved": "Lead added",
+    "duplicate": "A lead with this phone/email already exists: {name}.",
+    "openExisting": "Open that lead",
+    "addAnyway": "Add anyway"
   }
 }

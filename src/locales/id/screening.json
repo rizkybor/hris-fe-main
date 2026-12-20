@@ -141,7 +141,8 @@
       "deleted": "Screening dihapus"
     },
     "notFoundTitle": "Screening tidak ditemukan",
-    "notFoundMessage": "Data ini mungkin sudah dihapus, atau Anda tidak memiliki akses."
+    "notFoundMessage": "Data ini mungkin sudah dihapus, atau Anda tidak memiliki akses.",
+    "openLead": "Lihat lead"
   },
   "settings": {
     "title": "Katalog & Pertanyaan",
