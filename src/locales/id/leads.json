@@ -479,5 +479,14 @@
     "unknown": "Tidak diketahui",
     "mobileRow": "{total} masuk · {contacted} dihubungi · {qualified} berkualitas · {deal} deal · {rate}%",
     "empty": "Belum ada lead masuk di periode ini"
+  },
+  "followUps": {
+    "button": "Jadwalkan follow-up",
+    "hint": "Untuk lead \"Sudah dihubungi\" yang belum punya follow-up: dijadwalkan sesuai urutan, dihitung dari tanggal kontak pertama. Yang sudah lewat jatuh tempo hari ini.",
+    "scheduled": "{count} follow-up dijadwalkan",
+    "none": "Tidak ada follow-up baru yang dijadwalkan",
+    "skippedPlanned": "{count} sudah punya follow-up",
+    "skippedStatus": "{count} bukan berstatus Sudah dihubungi",
+    "skippedDone": "{count} urutannya sudah selesai"
   }
 }

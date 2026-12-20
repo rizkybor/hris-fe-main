@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { Users, GlobeLock, Sparkles, Target, Globe, Handshake, MessageCircle, ExternalLink, Mail } from "lucide-vue-next";
 import { UiPageHeader, UiStat, UiCard, UiChips, UiTable, UiEmpty, UiBadge, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
-import { leadStatusTone, leadStatusOptions, statusChanged, whatsappUrl, leadSourceLabel, lostReasonLabel } from "@/components/admin/leads/leadStatus";
+import { leadStatusTone, leadStatusOptions, statusChanged, whatsappUrl, mailtoUrl, leadSourceLabel, lostReasonLabel } from "@/components/admin/leads/leadStatus";
 import { can } from "@/helpers/permissionHelper";
 import { optimistic } from "@/utils/optimistic";
 import { useLeadStore } from "@/stores/lead";
@@ -143,10 +143,10 @@ const scrollTable = "[&>div]:max-h-[434px] [&>div]:overflow-y-auto [&>ul]:max-h-
 
 const priorityColumns = computed(() => [
   { key: "name", label: t("leads.fields.name") },
-  { key: "phone", label: t("leads.fields.phone") },
+  { key: "phone", label: t("leads.fields.contact") },
   { key: "review_count", label: t("leads.fields.reviews"), align: "right", width: 90 },
   { key: "status", label: t("leads.fields.status"), width: 190 },
-  { key: "actions", label: "", align: "right", width: 90 },
+  { key: "actions", label: "", align: "right", width: 120 },
 ]);
 // Follow-up status, editable right here (e.g. after sending the WhatsApp).
 // The lead stays in the list until the report is reloaded.
@@ -300,7 +300,10 @@ const websiteColumns = computed(() => [
           <p class="text-ui-cap text-ui-muted">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
           <UiBadge v-if="priorityReason(row)" :tone="priorityReason(row).tone" class="mt-1">{{ priorityReason(row).label }}</UiBadge>
         </template>
-        <template #cell-phone="{ row }"><span class="tabular-nums text-ui-small text-ui-text">{{ row.phone || "—" }}</span></template>
+        <template #cell-phone="{ row }">
+          <p class="tabular-nums text-ui-small text-ui-text">{{ row.phone || (row.email ? "" : "—") }}</p>
+          <p v-if="row.email" class="text-ui-cap text-ui-muted break-all">{{ row.email }}</p>
+        </template>
         <template #cell-status="{ row }">
           <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="followUpOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
           <UiBadge v-else :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge>
@@ -309,6 +312,7 @@ const websiteColumns = computed(() => [
         <template #cell-actions="{ row }">
           <div class="flex justify-end gap-0.5">
             <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
+            <a v-if="mailtoUrl(row)" :href="mailtoUrl(row)" :title="$t('leads.list.email')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-info-soft hover:text-ui-info"><Mail class="w-4 h-4" /></a>
             <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-8 h-8 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
           </div>
         </template>
@@ -320,6 +324,7 @@ const websiteColumns = computed(() => [
               <p class="text-ui-cap text-ui-muted break-words">{{ [row.category, row.location].filter(Boolean).join(" · ") }}</p>
               <UiBadge v-if="priorityReason(row)" :tone="priorityReason(row).tone" class="mt-1">{{ priorityReason(row).label }}</UiBadge>
               <p class="text-ui-cap text-ui-text mt-0.5 tabular-nums">{{ row.phone || "—" }} · {{ $t("leads.report.reviewCount", { count: row.review_count ?? 0 }) }}</p>
+              <p v-if="row.email" class="text-ui-cap text-ui-muted break-all">{{ row.email }}</p>
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
                 <UiStatusSelect v-if="can('leads-edit')" :model-value="row.status" :options="followUpOptions" :label="$t('leads.fields.status')" @change="(v) => changeStatus(row, v)" />
                 <UiBadge v-else :tone="leadStatusTone(row.status)">{{ $t(`leads.status.${row.status}`) }}</UiBadge>
@@ -328,6 +333,7 @@ const websiteColumns = computed(() => [
             </div>
             <div class="flex shrink-0 gap-0.5">
               <a v-if="whatsappUrl(row)" :href="whatsappUrl(row)" target="_blank" rel="noopener" :title="$t('leads.list.whatsapp')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-ok-soft hover:text-ui-ok"><MessageCircle class="w-4 h-4" /></a>
+              <a v-if="mailtoUrl(row)" :href="mailtoUrl(row)" :title="$t('leads.list.email')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-info-soft hover:text-ui-info"><Mail class="w-4 h-4" /></a>
               <a v-if="row.maps_url" :href="row.maps_url" target="_blank" rel="noopener" :title="$t('leads.list.openMaps')" class="ui-press w-9 h-9 inline-flex items-center justify-center rounded-ui-control text-ui-muted hover:bg-ui-hover hover:text-ui-ink"><ExternalLink class="w-4 h-4" /></a>
             </div>
           </div>

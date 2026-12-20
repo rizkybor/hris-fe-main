@@ -112,6 +112,12 @@ export const useLeadStore = defineStore("leads", {
       return response.data.data.updated;
     },
 
+    // Follow-up sequence catch-up for "Sudah dihubungi" leads without one.
+    async bulkScheduleFollowUps(ids) {
+      const response = await axiosInstance.post("/leads/bulk-follow-ups", { ids });
+      return response.data.data;
+    },
+
     async bulkDelete(ids) {
       const response = await axiosInstance.post("/leads/bulk-delete", { ids });
       const removed = new Set(ids);
