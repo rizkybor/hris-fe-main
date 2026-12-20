@@ -96,6 +96,11 @@ export const useLeadStore = defineStore("leads", {
       return lead;
     },
 
+    async createLead(data) {
+      const response = await axiosInstance.post("/leads", data);
+      return response.data.data;
+    },
+
     async fetchLead(id) {
       const response = await axiosInstance.get(`/leads/${id}`);
       return response.data.data;

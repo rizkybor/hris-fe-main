@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import { debounce } from "lodash-es";
-import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Download, Mail, MailSearch, Trash, CalendarClock } from "lucide-vue-next";
+import { Search, SearchX, MessageCircle, ExternalLink, Edit, Trash2, Handshake, Star, X, Pencil, Upload, Download, Mail, MailSearch, Trash, CalendarClock, Plus } from "lucide-vue-next";
 import { UiPageHeader, UiButton, UiInput, UiSelect, UiTable, UiBadge, UiEmpty, UiPagination, UiStatusSelect } from "@/components/ui";
 import LeadTabs from "@/components/admin/leads/LeadTabs.vue";
 import LeadEditDrawer from "@/components/admin/leads/LeadEditDrawer.vue";
@@ -12,12 +12,14 @@ import LeadConvertModal from "@/components/admin/leads/LeadConvertModal.vue";
 import LeadImportModal from "@/components/admin/leads/LeadImportModal.vue";
 import LeadWeeklyTargets from "@/components/admin/leads/LeadWeeklyTargets.vue";
 import LeadLostModal from "@/components/admin/leads/LeadLostModal.vue";
+import LeadCreateModal from "@/components/admin/leads/LeadCreateModal.vue";
 import { leadStatusOptions, whatsappUrl, mailtoUrl, websiteBadge, statusChanged, leadSourceOptions, lostReasonOptions, lostReasonLabel } from "@/components/admin/leads/leadStatus";
 import { useLeadStore } from "@/stores/lead";
 import { useAlertModalStore } from "@/stores/alertModal";
 import { useToastStore } from "@/stores/toast";
 import { useListState } from "@/composables/useListState";
 import { useStaleFetch } from "@/composables/useStaleFetch";
+import { useRoute, useRouter } from "vue-router";
 import { optimistic } from "@/utils/optimistic";
 import { errorMessage } from "@/helpers/errorHelper";
 import { can } from "@/helpers/permissionHelper";
@@ -132,6 +134,32 @@ function openEdit(lead) {
   editing.value = lead;
   drawerOpen.value = true;
 }
+
+// --- Add a lead by hand (Instagram DM, WhatsApp, referral, event) --------------
+const createOpen = ref(false);
+function onCreated(lead) {
+  store.fetchFilterOptions();
+  refresh({ force: true });
+  weeklyTargets.value?.reload();
+  openEdit(lead); // straight on to logging the conversation
+}
+
+// ?lead=ID (e.g. from a website screening) opens that lead.
+const route = useRoute();
+const router = useRouter();
+watch(
+  () => route.query.lead,
+  async (id) => {
+    if (!id) return;
+    try {
+      openEdit(await store.fetchLead(id));
+    } catch (err) {
+      toast.error(t("common.toast.error"), errorMessage(err, ""));
+    }
+    router.replace({ query: { ...route.query, lead: undefined } });
+  },
+  { immediate: true }
+);
 function openConvert(lead) {
   converting.value = lead;
   drawerOpen.value = false;
@@ -294,6 +322,7 @@ function onImported() {
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
           <LeadTabs />
+          <UiButton v-if="can('leads-edit')" :icon="Plus" @click="createOpen = true">{{ $t("leads.create.button") }}</UiButton>
           <UiButton v-if="can('leads-search')" variant="secondary" :icon="Upload" @click="importOpen = true">{{ $t("leads.import.button") }}</UiButton>
           <UiButton variant="secondary" :icon="Download" :loading="exporting" :disabled="!leadsData.meta.total" :title="$t('leads.export.hint')" @click="exportLeads()">{{ $t("leads.export.button") }}</UiButton>
           <UiButton v-if="can('leads-delete') && leadsData.meta.total > 0" variant="ghost" :icon="Trash" :loading="deletingAll" class="text-ui-bad hover:bg-ui-bad-soft" @click="deleteAllLeads">{{ $t("leads.deleteAll.button") }}</UiButton>
@@ -417,6 +446,7 @@ function onImported() {
       </div>
     </section>
 
+    <LeadCreateModal v-model:open="createOpen" @created="onCreated" @open-lead="openEdit" />
     <LeadLostModal v-model:open="lostAsk.open" :lead="lostAsk.lead" :used="filterOptions.lost_reasons" :saving="lostAsk.saving" @submit="confirmLost" />
     <LeadEditDrawer v-model:open="drawerOpen" :lead="editing" @saved="onSaved" @convert="openConvert" />
     <LeadConvertModal v-model:open="convertOpen" :lead="converting" />

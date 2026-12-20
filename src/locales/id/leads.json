@@ -488,5 +488,19 @@
     "skippedPlanned": "{count} sudah punya follow-up",
     "skippedStatus": "{count} bukan berstatus Sudah dihubungi",
     "skippedDone": "{count} urutannya sudah selesai"
+  },
+  "create": {
+    "button": "Tambah lead",
+    "title": "Tambah lead",
+    "hint": "Untuk lead yang masuk sendiri: DM Instagram, chat WhatsApp, referensi, atau kenalan di event. Lead dari form website masuk otomatis.",
+    "name": "Nama bisnis / orang",
+    "namePlaceholder": "mis. PT Bahari Supply",
+    "businessPhone": "Telepon kantor",
+    "notesPlaceholder": "mis. DM IG, tanya sistem order untuk 3 cabang",
+    "save": "Simpan lead",
+    "saved": "Lead ditambahkan",
+    "duplicate": "Sudah ada lead dengan nomor/email ini: {name}.",
+    "openExisting": "Buka lead itu",
+    "addAnyway": "Tetap tambahkan"
   }
 }

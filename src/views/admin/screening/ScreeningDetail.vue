@@ -5,6 +5,7 @@ import { storeToRefs } from "pinia";
 import {
   ArrowLeft, Download, FileLock2, Link2, Copy, Check, RefreshCw, Trash2, Plus, Save, Loader2, AlertTriangle,
   Sparkles, Clock, Wallet, Layers, Pencil, X, Send, ChevronDown,
+  Target,
 } from "lucide-vue-next";
 import { axiosInstance } from "@/plugins/axios";
 import { useScreeningStore } from "@/stores/screening";
@@ -282,6 +283,7 @@ const iconBtn = "ui-press w-8 h-8 inline-flex items-center justify-center rounde
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <UiButton v-if="s.lead_id && can('leads-list')" variant="secondary" :icon="Target" :to="{ name: 'admin.leads.dashboard', query: { lead: s.lead_id } }">{{ $t("screening.detail.openLead") }}</UiButton>
           <UiButton variant="secondary" :icon="Download" :loading="pdfBusy === 'client'" :disabled="!!pdfBusy" @click="pdf(false)">{{ $t("screening.detail.pdfClient") }}</UiButton>
           <UiButton variant="secondary" :icon="FileLock2" :loading="pdfBusy === 'internal'" :disabled="!!pdfBusy" @click="pdf(true)">{{ $t("screening.detail.pdfPrices") }}</UiButton>
           <UiButton v-if="can('screening-delete')" variant="danger" :icon="Trash2" :aria-label="$t('common.actions.delete')" class="!px-0 w-9" @click="remove" />
